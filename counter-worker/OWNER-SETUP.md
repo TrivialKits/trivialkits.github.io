@@ -12,6 +12,7 @@ The site already has the counter built in. It is switched off until you connect 
 
 - Home page, under the intro: "12 files done. 4 MB saved." It appears once 10 files have been processed.
 - Tool pages, after a download: a quiet line like "4 MB saved by everyone so far."
+- On round numbers (100 files, 1,000 files, 1 GB saved, 10 GB saved and so on), the line says "We just passed 1 GB saved." once, to whoever crosses it.
 - Tool pages also show one extra sentence in the note at the bottom: "We only count how many are processed and how much space is saved."
 
 ## Before you start

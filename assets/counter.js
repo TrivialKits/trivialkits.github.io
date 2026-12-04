@@ -38,12 +38,37 @@
       body: JSON.stringify({ tool: tool, files: files, before: Math.round(before), after: Math.round(after) })
     })
       .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (t) {
+        // remember the totals from before this request, so community() can spot a crossed milestone
+        if (t) { t.prevFiles = t.files - files; t.prevSaved = Math.max(0, t.saved - Math.max(0, before - after)); }
+        return t;
+      })
       .catch(function () { return null; });
+  }
+
+  // Round numbers worth a line of their own, the first time a download crosses them.
+  var GB = 1024 * 1024 * 1024, TB = GB * 1024;
+  var FILE_MILESTONES = [100, 1000, 10000, 100000, 1000000];
+  var SAVED_MILESTONES = [1 * GB, 10 * GB, 100 * GB, 1 * TB, 10 * TB];
+
+  function milestone(t) {
+    var i, m;
+    for (i = SAVED_MILESTONES.length - 1; i >= 0; i--) {
+      m = SAVED_MILESTONES[i];
+      if (t.prevSaved < m && t.saved >= m) return 'We just passed ' + fmtBytes(m) + ' saved.';
+    }
+    for (i = FILE_MILESTONES.length - 1; i >= 0; i--) {
+      m = FILE_MILESTONES[i];
+      if (t.prevFiles < m && t.files >= m) return 'We just passed ' + fmtCount(m) + ' files.';
+    }
+    return '';
   }
 
   // One quiet line for the end of a job. Empty until the total passes SHOW_FROM.
   function community(t, savedSomething) {
     if (!t || t.files < SHOW_FROM) return '';
+    var m = milestone(t);
+    if (m) return m;
     return savedSomething
       ? fmtBytes(t.saved) + ' saved by everyone so far.'
       : fmtCount(t.files) + ' files done by everyone so far.';
