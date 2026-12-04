@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" type="image/svg+xml" href="../assets/image-compressor.svg">
 <title>Image Compressor</title>
-<meta name="description" content="Compress images to a target size, resize, and convert format. Runs entirely in your browser.">
+<meta name="description" content="Shrink, resize or convert images. Free, and everything runs in your browser.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -17,10 +17,11 @@
     --mint:#f5f5f7; --cream:#ffffff;
     --ink:#1d1d1f; --ink-soft:#6e6e73;
     --surface:#ffffff; --surface-2:#f5f5f7;
-    --line:#d2d2d7; --line-strong:#c7c7cc;
+    --line:#e5e5ea; --line-strong:#b9b9c0; --dash:#d2d2d7;
     --danger:#1d1d1f; --warn:#6e6e73;
-    --shadow:0 1px 2px rgba(0,0,0,.04), 0 6px 20px rgba(0,0,0,.05);
-    --font:'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --shadow:none;
+    --serif:'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --sans:'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   }
   @media (prefers-color-scheme: dark){
     :root{
@@ -28,101 +29,115 @@
       --navy:#f5f5f7; --teal:#f5f5f7; --teal-deep:#ffffff;
       --mint:#2c2c2e; --cream:#000000;
       --ink:#f5f5f7; --ink-soft:#98989d;
-      --surface:#1c1c1e; --surface-2:#2c2c2e;
-      --line:#38383a; --line-strong:#48484a;
+      --surface:#000000; --surface-2:#1c1c1e;
+      --line:#2c2c2e; --line-strong:#58585c; --dash:#3a3a3c;
       --danger:#f5f5f7; --warn:#98989d;
-      --shadow:0 1px 2px rgba(0,0,0,.4), 0 6px 20px rgba(0,0,0,.4);
+      --shadow:none;
     }
   }
   *{box-sizing:border-box}
   html,body{margin:0}
-  body{font-family:var(--font);color:var(--ink);background:var(--cream);line-height:1.5;-webkit-font-smoothing:antialiased;padding:32px 20px 64px}
-  .wrap{max-width:760px;margin:0 auto}
-  .hub{display:inline-block;font-size:13px;font-weight:600;letter-spacing:-.01em;color:var(--ink-soft);text-decoration:none;margin-bottom:18px;transition:color .15s}
+  body{font-family:var(--sans);color:var(--ink);background:var(--cream);line-height:1.5;-webkit-font-smoothing:antialiased;padding:112px 0 120px}
+  .wrap{max-width:960px;margin:0 auto;padding:0 32px}
+  .hub{display:inline-block;font-size:14px;font-weight:500;color:var(--ink-soft);text-decoration:none;margin-bottom:48px;transition:color .15s}
   .hub:hover{color:var(--ink)}
-  .hub span{opacity:.55;margin-right:5px}
-  header{margin-bottom:22px}
-  h1{font-weight:600;font-size:clamp(28px,5.5vw,40px);line-height:1.07;margin:0 0 8px;color:var(--navy);letter-spacing:-.022em}
-  .sub{margin:0;color:var(--ink-soft);max-width:54ch;font-size:15px}
-  .sub b{color:var(--ink);font-weight:600}
-  .drop{margin-top:20px;border:1.5px dashed var(--line-strong);border-radius:16px;background:var(--surface);padding:34px 24px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s,transform .05s}
+  .hub span{opacity:.55;margin-right:6px}
+  .logo{display:block;width:60px;height:60px;margin:0 0 24px}
+  header{margin-bottom:48px}
+  h1{font-weight:600;font-size:48px;line-height:1.1;margin:0 0 16px;color:var(--navy);letter-spacing:-.025em}
+  .sub{margin:0;color:var(--ink-soft);max-width:560px;font-size:18px;line-height:1.6}
+  .drop{margin-top:24px;border:1.5px dashed var(--dash);border-radius:16px;background:var(--surface);padding:48px 24px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s,transform .05s}
   .drop:hover{border-color:var(--teal)}
   .drop.drag{border-color:var(--teal);background:var(--mint)}
   .drop:active{transform:scale(.997)}
-  .drop .icon{width:46px;height:46px;margin:0 auto 12px;border-radius:12px;background:var(--mint);display:grid;place-items:center;color:var(--teal-deep)}
+  .drop .icon{width:48px;height:48px;margin:0 auto 16px;border-radius:12px;background:var(--mint);display:grid;place-items:center;color:var(--teal-deep)}
   .drop h2{font-weight:600;font-size:20px;margin:0 0 4px;color:var(--navy)}
-  .drop p{margin:0;color:var(--ink-soft);font-size:14px}
+  .drop p{margin:0;color:var(--ink-soft);font-size:15px}
   .drop .browse{color:var(--teal-deep);font-weight:600;text-decoration:underline;text-underline-offset:2px}
-  .listhead{display:flex;align-items:baseline;justify-content:space-between;margin:26px 0 10px}
+  .listhead{display:flex;align-items:baseline;justify-content:space-between;margin:48px 0 8px}
   .listhead h3{font-weight:600;font-size:18px;margin:0;color:var(--navy)}
-  .count{font-size:13px;color:var(--ink-soft)}
-  ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-  li.file{display:flex;align-items:center;gap:13px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;box-shadow:var(--shadow)}
-  .thumb{flex:0 0 auto;width:44px;height:44px;border-radius:8px;object-fit:cover;background:var(--surface-2);border:1px solid var(--line)}
-  .meta{flex:1 1 auto;min-width:0}
-  .meta .name{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
-  .meta .sub2{font-size:12.5px;color:var(--ink-soft)}
-  .meta .sub2.err{color:var(--danger);font-weight:600}
-  .meta .sub2 .delta{color:var(--ink);font-weight:600}
-  .meta .sub2 .arrow{opacity:.5;margin:0 5px}
-  .iconbtn{border:none;background:transparent;color:var(--ink-soft);width:30px;height:30px;border-radius:8px;cursor:pointer;display:grid;place-items:center;transition:background .12s,color .12s;flex:0 0 auto}
-  .iconbtn:hover{background:rgba(127,127,127,.14);color:var(--ink)}
-  .iconbtn:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
-  .rowbtns{display:flex;gap:2px;flex:0 0 auto}
-  .dlhint{font-size:11.5px;color:var(--ink-soft);margin:10px 0 0}
-  .panel{margin-top:26px;border-top:1px solid var(--line);padding-top:20px}
-  .field-label{font-size:12.5px;color:var(--ink-soft);font-weight:600;margin:0 0 8px}
-  .seg{display:inline-flex;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:4px;gap:4px;flex-wrap:wrap}
-  .seg button{font-family:var(--font);font-weight:600;font-size:13.5px;border:none;background:transparent;color:var(--ink-soft);padding:7px 14px;border-radius:7px;cursor:pointer;transition:background .15s,color .15s}
-  .seg button[aria-pressed="true"]{background:var(--surface);color:var(--navy);box-shadow:var(--shadow)}
-  .seg button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
-  .row2{display:flex;flex-wrap:wrap;gap:22px;margin-top:18px}
-  .block{flex:1 1 200px;min-width:0}
-  .levels{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px}
-  .level{text-align:left;background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:11px 13px;cursor:pointer;transition:border-color .15s,background .15s}
-  .level:hover{border-color:var(--line-strong)}
-  .level[aria-pressed="true"]{border-color:var(--teal);background:var(--mint)}
-  .level .lv-name{font-weight:700;font-size:13.5px;color:var(--navy)}
-  .level .lv-desc{font-size:11.5px;color:var(--ink-soft);line-height:1.3;margin-top:2px}
-  .level:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
-  .inrow{display:flex;align-items:center;max-width:220px;margin-top:8px}
-  .inrow input{font-family:var(--font);font-size:14px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:9px 0 0 9px;padding:9px 11px;border-right:none;width:100%}
-  .inrow input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 2px var(--mint)}
-  .inrow .unit{background:var(--surface-2);border:1px solid var(--line);border-left:none;border-radius:0 9px 9px 0;padding:9px 12px;font-size:14px;color:var(--ink-soft)}
-  .inrow.solo input{border-right:1px solid var(--line);border-radius:9px}
-  .hint{font-size:11.5px;color:var(--ink-soft);margin-top:7px}
-  .chk{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--ink);cursor:pointer;user-select:none}
-  .chk input{width:16px;height:16px;accent-color:var(--navy)}
-  .custombox{display:none}
-  .custombox.show{display:block}
-  .bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:24px}
-  .go{font-family:var(--font);font-weight:600;font-size:15px;background:var(--teal);color:#fff;border:none;border-radius:10px;padding:12px 22px;cursor:pointer;transition:background .15s,transform .05s;display:inline-flex;align-items:center;gap:9px}
+  .count{font-size:14px;color:var(--ink-soft)}
+  .hint{font-size:14px;color:var(--ink-soft);margin:0 0 16px}
+  ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+  .panel{margin-top:48px;border-top:1px solid var(--line);padding-top:32px}
+  .status{margin-top:24px;font-size:15px;font-weight:600;min-height:22px}
+  .status.ok{color:var(--teal-deep)} .status.bad{color:var(--danger)} .status.warn{color:var(--warn)}
+  .community{margin:8px 0 0;font-size:14px;color:var(--ink-soft)}
+  .note{margin-top:48px;font-size:14px;color:var(--ink-soft);display:flex;gap:10px;align-items:flex-start}
+  .note p{margin:0}
+  .note p+p{margin-top:8px}
+  .note svg{flex:0 0 auto;margin-top:3px;color:var(--ink-soft)}
+  .go{font-family:var(--sans);font-weight:600;font-size:15px;background:var(--teal);color:#fff;border:none;border-radius:10px;padding:14px 24px;cursor:pointer;transition:background .15s,transform .05s;display:inline-flex;align-items:center;gap:9px;flex:0 0 auto}
   @media (prefers-color-scheme: dark){.go{color:#000}}
   .go:hover:not(:disabled){background:var(--teal-deep)}
   .go:active:not(:disabled){transform:translateY(1px)}
   .go:disabled{opacity:.4;cursor:default}
+  .go:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  li.file{display:flex;align-items:center;gap:16px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .thumb{flex:0 0 auto;width:48px;height:48px;border-radius:8px;object-fit:cover;background:var(--surface-2);border:1px solid var(--line)}
+  .meta{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+  .meta .name{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+  .meta .sub2{font-size:13px;color:var(--ink-soft)}
+  .meta .sub2.err{color:var(--danger);font-weight:600}
+  .meta .sub2 .delta{color:var(--ink);font-weight:600}
+  .iconbtn{border:none;background:transparent;color:var(--ink-soft);width:32px;height:32px;border-radius:8px;cursor:pointer;display:grid;place-items:center;transition:background .12s,color .12s;flex:0 0 auto}
+  .iconbtn:hover{background:rgba(127,127,127,.14);color:var(--ink)}
+  .iconbtn:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+  .rowbtns{display:flex;gap:2px;flex:0 0 auto}
+  .dlhint{font-size:14px;color:var(--ink-soft);margin:16px 0 0}
+  .field-label{font-size:13px;color:var(--ink-soft);font-weight:600;margin:0 0 12px}
+  .seg{display:inline-flex;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:4px;gap:4px;flex-wrap:wrap}
+  .seg button{font-family:var(--sans);font-weight:600;font-size:14px;border:none;background:transparent;color:var(--ink-soft);padding:8px 16px;border-radius:7px;cursor:pointer;transition:background .15s,color .15s}
+  .seg button[aria-pressed="true"]{background:var(--surface);color:var(--navy);box-shadow:0 0 0 1px var(--line)}
+  .seg button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+  .row2{display:flex;flex-wrap:wrap;gap:32px;margin-top:32px}
+  .block{flex:1 1 240px;min-width:0}
+  .levels{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .level{text-align:left;background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:16px 18px;cursor:pointer;transition:border-color .15s,background .15s}
+  .level:hover{border-color:var(--line-strong)}
+  .level[aria-pressed="true"]{border-color:var(--teal);background:var(--mint)}
+  .level .lv-name{font-weight:700;font-size:15px;color:var(--navy)}
+  .level .lv-desc{font-size:13px;color:var(--ink-soft);line-height:1.4;margin-top:4px}
+  .level:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+  .inrow{display:flex;align-items:center;max-width:220px}
+  .inrow input{font-family:var(--sans);font-size:15px;color:var(--ink);background:var(--surface);border:1px solid var(--line-strong);border-radius:9px 0 0 9px;padding:10px 12px;border-right:none;width:100%}
+  .inrow input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 2px var(--mint)}
+  .inrow .unit{background:var(--surface-2);border:1px solid var(--line-strong);border-left:none;border-radius:0 9px 9px 0;padding:10px 14px;font-size:15px;color:var(--ink-soft)}
+  .inrow.solo input{border-right:1px solid var(--line-strong);border-radius:9px}
+  .field-hint{font-size:14px;color:var(--ink-soft);margin:8px 0 0}
+  .custombox .inrow{margin-top:16px}
+  .chk{display:flex;align-items:center;gap:8px;margin-top:16px;font-size:14px;color:var(--ink);cursor:pointer;user-select:none}
+  .chk input{width:16px;height:16px;accent-color:var(--navy)}
+  .custombox{display:none}
+  .custombox.show{display:block}
+  .bar{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin-top:40px}
   .go.ghost{background:transparent;color:var(--ink);border:1px solid var(--line-strong)}
   .go.ghost:hover:not(:disabled){background:var(--surface-2)}
   @media (prefers-color-scheme: dark){.go.ghost{color:var(--ink)}}
   .go .spin{width:16px;height:16px;border:2px solid rgba(127,127,127,.35);border-top-color:currentColor;border-radius:50%;animation:sp .7s linear infinite;display:none}
   .go.busy .spin{display:inline-block}
   .go.busy .lbl{display:none}
-  @keyframes sp{to{transform:rotate(360deg)}}
-  .status{margin-top:14px;font-size:14px;font-weight:600;min-height:20px}
-  .status.ok{color:var(--teal-deep)} .status.bad{color:var(--danger)} .status.warn{color:var(--warn)}
-  .note{margin-top:16px;font-size:12.5px;color:var(--ink-soft);display:flex;gap:7px;align-items:flex-start}
-  .note svg{flex:0 0 auto;margin-top:1px;color:var(--teal)}
   .hide{display:none}
-  @media (max-width:560px){ body{padding:22px 14px 48px} .levels{grid-template-columns:1fr} }
+  @media (max-width:640px){
+    body{padding:56px 0 80px}
+    .wrap{padding:0 20px}
+    h1{font-size:36px}
+    header{margin-bottom:32px}
+    .hub{margin-bottom:32px}
+    .panel,.listhead{margin-top:32px}
+    .note{margin-top:32px}
+    .levels{grid-template-columns:1fr}
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
   <a class="hub" href="https://trivialkits.github.io/"><span>&larr;</span>TrivialKits</a>
-  <img src="../assets/image-compressor.svg" alt="" width="120" height="120" style="display:block;width:120px;height:120px;margin:4px 0 20px">
+  <img class="logo" src="../assets/image-compressor.svg" alt="" width="60" height="60">
   <header>
     <h1>Image Compressor</h1>
-    <p class="sub">Compress images to a size you need, resize, and convert format. Everything runs in your browser, so <b>nothing is uploaded</b>.</p>
+    <p class="sub">Shrink, resize or convert images. Nothing is uploaded.</p>
   </header>
 
   <div class="drop" id="drop" tabindex="0" role="button" aria-label="Add images">
@@ -155,14 +170,14 @@
           </div>
           <div class="custombox" id="custombox">
             <div class="inrow"><input type="number" id="target" min="1" step="1" value="200"><span class="unit">KB</span></div>
-            <p class="hint">Per image. Works with JPEG and WebP; PNG can't hit a target by quality.</p>
+            <p class="field-hint">Per image. JPEG and WebP only. PNG can't be tuned to a size.</p>
           </div>
         </div>
 
         <div class="block">
           <p class="field-label">Resize (optional)</p>
           <div class="inrow"><input type="number" id="maxdim" min="1" step="1" placeholder="no limit"><span class="unit">px</span></div>
-          <p class="hint">Max width or height. Keeps aspect ratio. Blank = original size.</p>
+          <p class="field-hint">Longest side. Leave empty to keep the original size.</p>
         </div>
       </div>
 
@@ -170,7 +185,7 @@
         <div class="block">
           <p class="field-label">File naming</p>
           <div class="inrow solo"><input type="text" id="basename" value="image" spellcheck="false"></div>
-          <p class="hint" id="namehint">Single file keeps this name; multiple become image-1, image-2, …</p>
+          <p class="field-hint" id="namehint">One file keeps this name. Several become image-1, image-2 and so on.</p>
           <label class="chk"><input type="checkbox" id="keepnames"> Keep original file names</label>
         </div>
       </div>
@@ -183,27 +198,39 @@
           <button data-mode="separate" aria-pressed="false">Separate</button>
         </div>
       </div>
-      <p class="dlhint hide" id="dlhint">Separate downloads save each file on its own. Your browser may ask to allow multiple downloads.</p>
+      <p class="dlhint hide" id="dlhint">Each file downloads on its own. Your browser may ask to allow that.</p>
       <div class="status" id="status" role="status" aria-live="polite"></div>
+      <p class="community" id="community" hidden></p>
     </div>
   </section>
 
-  <p class="note">
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-    <span>Images are processed on this device only. Re-encoding also removes embedded metadata (such as GPS/EXIF). HEIC and other formats a browser can't read are skipped.</span>
-  </p>
+  <div class="note">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+    <div>
+      <p>Images stay on this device.<span data-counting hidden> We only count how many are processed and how much space is saved.</span></p>
+      <p>Saving also removes hidden data like GPS location. HEIC and other formats your browser can't read are skipped.</p>
+    </div>
+  </div>
 </div>
 
+<script src="../assets/counter.js"></script>
 <script>
 let files=[], uid=0, fmt='keep', level='medium', compressed=false, dlmode='zip';
 const $=id=>document.getElementById(id);
 const dropEl=$('drop'),picker=$('picker'),listEl=$('list'),listSec=$('listsec'),countEl=$('count'),statusEl=$('status');
 const customBox=$('custombox'),targetInput=$('target'),maxdimInput=$('maxdim'),baseInput=$('basename'),keepNames=$('keepnames'),nameHint=$('namehint');
-const runBtn=$('runbtn'),dlBtn=$('dlbtn'),dlModeEl=$('dlmode'),dlHint=$('dlhint');
+const runBtn=$('runbtn'),dlBtn=$('dlbtn'),dlModeEl=$('dlmode'),dlHint=$('dlhint'),communityEl=$('community');
 
 function fmtSize(b){ if(b<1024)return b+' B'; if(b<1048576)return (b/1024).toFixed(0)+' KB'; return (b/1048576).toFixed(2)+' MB'; }
-function setStatus(m,k){ statusEl.textContent=m||''; statusEl.className='status'+(k?' '+k:''); }
+function setStatus(m,k){ statusEl.textContent=m||''; statusEl.className='status'+(k?' '+k:''); communityEl.hidden=true; }
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+// Count a download once. Only the files that were just downloaded and not counted before.
+function countOuts(list){
+  const fresh=list.filter(f=>f.outBlob&&!f.counted); if(!fresh.length) return;
+  fresh.forEach(f=>{ f.counted=true; });
+  const before=fresh.reduce((s,f)=>s+f.origSize,0), after=fresh.reduce((s,f)=>s+f.outSize,0);
+  TK.report('image-compress',fresh.length,before,after).then(t=>{ const line=TK.community(t,after<before); if(line){ communityEl.textContent=line; communityEl.hidden=false; } });
+}
 
 const FMT={ jpeg:{mime:'image/jpeg',ext:'jpg'}, png:{mime:'image/png',ext:'png'}, webp:{mime:'image/webp',ext:'webp'} };
 function resolveFmt(type){
@@ -215,7 +242,7 @@ function resolveFmt(type){
 
 async function addFiles(fl){
   const inc=Array.from(fl).filter(f=>f.type.startsWith('image/')||/\.(jpe?g|png|webp|gif|bmp|avif)$/i.test(f.name));
-  if(!inc.length){ setStatus('Those were not images.', 'bad'); return; }
+  if(!inc.length){ setStatus("Those weren't images.", 'bad'); return; }
   resetResults();
   for(const f of inc){
     const e={id:++uid,file:f,name:f.name,origSize:f.size,type:f.type,bmp:null,w:0,h:0,thumb:'',error:null,outBlob:null,outSize:0,outName:''};
@@ -227,25 +254,25 @@ async function addFiles(fl){
       const c=document.createElement('canvas'); c.width=Math.max(1,Math.round(e.w*s)); c.height=Math.max(1,Math.round(e.h*s));
       const x=c.getContext('2d'); x.drawImage(e.bmp,0,0,c.width,c.height);
       e.thumb=c.toDataURL('image/jpeg',0.7);
-    }catch(err){ e.error='Can\u2019t read this format in-browser'; }
+    }catch(err){ e.error='Can\u2019t read this format'; }
     render();
   }
 }
 function removeFile(id){ files=files.filter(f=>f.id!==id); resetResults(); render(); if(!files.length) setStatus(''); }
-function resetResults(){ compressed=false; dlBtn.classList.add('hide'); dlModeEl.classList.add('hide'); dlHint.classList.add('hide'); files.forEach(f=>{ f.outBlob=null; f.outSize=0; f.outName=''; }); }
+function resetResults(){ compressed=false; dlBtn.classList.add('hide'); dlModeEl.classList.add('hide'); dlHint.classList.add('hide'); files.forEach(f=>{ f.outBlob=null; f.outSize=0; f.outName=''; f.counted=false; }); }
 
 function render(){
   listSec.classList.toggle('hide', files.length===0);
   const ok=files.filter(f=>!f.error).length;
   countEl.textContent=files.length+(files.length===1?' image':' images');
   runBtn.disabled=ok<1;
-  nameHint.textContent = files.length>1 ? 'Multiple files become '+(baseInput.value||'image')+'-1, '+(baseInput.value||'image')+'-2, …' : 'Single file keeps this name.';
+  nameHint.textContent = files.length>1 ? 'Several files become '+(baseInput.value||'image')+'-1, '+(baseInput.value||'image')+'-2 and so on.' : 'One file keeps this name.';
   listEl.innerHTML='';
   files.forEach(f=>{
     const li=document.createElement('li'); li.className='file';
     let detail;
     if(f.error) detail='<span class="sub2 err">'+f.error+'</span>';
-    else if(f.outBlob){ const pct=Math.round((1-f.outSize/f.origSize)*100); detail='<span class="sub2">'+f.w+'\u00d7'+f.h+' \u00b7 '+fmtSize(f.origSize)+'<span class="arrow">\u2192</span><span class="delta">'+fmtSize(f.outSize)+'</span> ('+(pct>=0?pct:0)+'% smaller)</span>'; }
+    else if(f.outBlob){ const pct=Math.round((1-f.outSize/f.origSize)*100); detail='<span class="sub2">'+f.w+'\u00d7'+f.h+' \u00b7 '+fmtSize(f.origSize)+' to <span class="delta">'+fmtSize(f.outSize)+'</span>, '+(pct>=0?pct:0)+'% smaller</span>'; }
     else detail='<span class="sub2">'+f.w+'\u00d7'+f.h+' \u00b7 '+fmtSize(f.origSize)+'</span>';
     const dlBtnHtml = f.outBlob
       ? '<button class="iconbtn dlone" title="Download this file" aria-label="Download this file"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 11l5 5 5-5M5 21h14"/></svg></button>'
@@ -254,7 +281,7 @@ function render(){
       +'<span class="meta"><span class="name" title="'+f.name.replace(/"/g,'&quot;')+'">'+f.name.replace(/</g,'&lt;')+'</span>'+detail+'</span>'
       +'<span class="rowbtns">'+dlBtnHtml
       +'<button class="iconbtn del" title="Remove" aria-label="Remove"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button></span>';
-    const d1=li.querySelector('.dlone'); if(d1) d1.onclick=()=>{ if(f.outBlob) dl(f.outBlob, f.outName); };
+    const d1=li.querySelector('.dlone'); if(d1) d1.onclick=()=>{ if(f.outBlob){ dl(f.outBlob, f.outName); countOuts([f]); } };
     li.querySelector('.del').onclick=()=>removeFile(f.id);
     listEl.appendChild(li);
   });
@@ -329,7 +356,7 @@ runBtn.addEventListener('click', async ()=>{
     dlModeEl.classList.toggle('hide', !multi);
     dlHint.classList.toggle('hide', !(multi && dlmode==='separate'));
     const pct=Math.round((1-totOut/totIn)*100);
-    setStatus('Done. '+done+(done===1?' image':' images')+' \u00b7 '+fmtSize(totIn)+' \u2192 '+fmtSize(totOut)+' ('+(pct>=0?pct:0)+'% smaller).', 'ok');
+    setStatus('Done. '+done+(done===1?' image':' images')+', '+fmtSize(totIn)+' down to '+fmtSize(totOut)+', '+(pct>=0?pct:0)+'% smaller.', 'ok');
   }catch(err){ setStatus('Compression failed: '+(err&&err.message?err.message:'unknown error'), 'bad'); }
   finally{ runBtn.classList.remove('busy'); runBtn.disabled=false; }
 });
@@ -344,7 +371,7 @@ dlModeEl.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
 dlBtn.addEventListener('click', async ()=>{
   const outs=files.filter(f=>f.outBlob);
   if(!outs.length) return;
-  if(outs.length===1){ dl(outs[0].outBlob, outs[0].outName); return; }
+  if(outs.length===1){ dl(outs[0].outBlob, outs[0].outName); countOuts(outs); return; }
 
   if(dlmode==='separate'){
     dlBtn.disabled=true; const old=dlBtn.textContent;
@@ -355,7 +382,7 @@ dlBtn.addEventListener('click', async ()=>{
       dl(outs[i].outBlob, n);
       await sleep(300);
     }
-    dlBtn.textContent=old; dlBtn.disabled=false; return;
+    countOuts(outs); dlBtn.textContent=old; dlBtn.disabled=false; return;
   }
 
   dlBtn.disabled=true; const old=dlBtn.textContent; dlBtn.textContent='Zipping\u2026';
@@ -364,7 +391,7 @@ dlBtn.addEventListener('click', async ()=>{
     for(const f of outs){ let n=f.outName; if(used[n]){ used[n]++; n=n.replace(/(\.[^.]+)$/,'-'+used[f.outName]+'$1'); } else used[n]=1; zip.file(n, f.outBlob); }
     const base=(baseInput.value||'images').trim().replace(/[\/\\:*?"<>|]/g,'')||'images';
     const blob=await zip.generateAsync({type:'blob'});
-    dl(blob, base+'.zip');
+    dl(blob, base+'.zip'); countOuts(outs);
   }catch(err){ setStatus('ZIP failed: '+(err&&err.message?err.message:'error'), 'bad'); }
   finally{ dlBtn.disabled=false; dlBtn.textContent=old; }
 });
