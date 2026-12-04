@@ -4,7 +4,7 @@
    Does nothing until ENDPOINT is set (see counter-worker/README.md). */
 (function () {
   var ENDPOINT = '';      // e.g. 'https://trivialkits-counter.your-name.workers.dev'
-  var SHOW_FROM = 1000;   // keep the numbers hidden until the total passes this
+  var SHOW_FROM = 10;     // keep the numbers hidden until the total reaches this
 
   var dnt = navigator.doNotTrack === '1';
   var on = !!ENDPOINT && !dnt;

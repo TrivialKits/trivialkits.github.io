@@ -28,5 +28,7 @@ Deploy prints a URL like `https://trivialkits-counter.your-name.workers.dev`. Pa
 ## Good to know
 
 - Only `https://trivialkits.github.io` is allowed by CORS. That stops other websites from posting numbers, but anyone can still call the Worker directly. Each request is capped (200 files, 5 GB), so one request can't do much damage.
-- The numbers stay hidden on the site until the total passes `SHOW_FROM` in `assets/counter.js` (1,000 files).
+- The numbers stay hidden on the site until the total passes `SHOW_FROM` in `assets/counter.js` (now 10 files).
 - To start from zero again: `npx wrangler d1 execute trivialkits-counter --remote --command "UPDATE counters SET value = 0"`.
+
+Prefer clicking over typing commands? `OWNER-SETUP.md` has the same setup using only the Cloudflare dashboard.

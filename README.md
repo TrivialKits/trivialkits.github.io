@@ -32,7 +32,7 @@ Create a folder with an `index.html` inside, then copy a card block in the root 
 
 The site can show how many files were processed and how much space was saved. A small Cloudflare Worker keeps four numbers and nothing else. Each download sends the tool name, the number of files and the sizes before and after. It never sends file names or file content, and it is skipped when the browser has Do Not Track on.
 
-Setup is in `counter-worker/README.md`. Until `ENDPOINT` is set in `assets/counter.js`, the site sends nothing and shows no numbers. The numbers stay hidden until the total passes 1,000 files.
+Setup is in `counter-worker/README.md`. Until `ENDPOINT` is set in `assets/counter.js`, the site sends nothing and shows no numbers. The numbers stay hidden until 10 files have been processed.
 
 ## Notes
 
