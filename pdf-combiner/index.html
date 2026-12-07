@@ -64,7 +64,14 @@
   .panel{margin-top:48px;border-top:1px solid var(--line);padding-top:32px}
   .status{margin-top:24px;font-size:15px;font-weight:600;min-height:22px}
   .status.ok{color:var(--teal-deep)} .status.bad{color:var(--danger)} .status.warn{color:var(--warn)}
-  .community{margin:8px 0 0;font-size:14px;color:var(--ink-soft)}
+  .community{display:flex;align-items:center;gap:10px;margin:16px 0 0;padding:14px 18px;border-radius:12px;background:var(--surface-2);font-size:15px;color:var(--ink-soft)}
+  .community[hidden]{display:none}
+  .community::before{content:'';flex:0 0 auto;width:8px;height:8px;border-radius:50%;background:#01BCD3}
+  .community strong{color:var(--ink);font-weight:600}
+  .community.milestone{background:#E6F8FA;color:#0B4F58}
+  .community.milestone strong{color:#0B4F58}
+  .community.milestone::before{background:#0264FB}
+  @media (prefers-color-scheme: dark){.community.milestone{background:#0B2A2E;color:#9BE3EC}.community.milestone strong{color:#E6F8FA}}
   .note{margin-top:48px;font-size:14px;color:var(--ink-soft);display:flex;gap:10px;align-items:flex-start}
   .note p{margin:0}
   .note p+p{margin-top:8px}
@@ -215,7 +222,7 @@ function fmtSize(b){ if(b<1024)return b+' B'; if(b<1048576)return (b/1024).toFix
 function setStatus(m,k){ statusEl.textContent=m||''; statusEl.className='status'+(k?' '+k:''); communityEl.hidden=true; }
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function countUse(tool,n,before,after){
-  TK.report(tool,n,before,after).then(t=>{ const line=TK.community(t,after<before); if(line){ communityEl.textContent=line; communityEl.hidden=false; } });
+  TK.report(tool,n,before,after).then(t=>{ TK.showCommunity(communityEl,t,after<before); });
 }
 
 function compressNote(){
