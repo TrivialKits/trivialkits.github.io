@@ -34,8 +34,11 @@
   h1{font-weight:600;font-size:56px;letter-spacing:-.03em;line-height:1.05;margin:0 0 16px}
   .tag{margin:0;font-size:20px;font-weight:500}
   .intro{margin:24px 0 0;max-width:480px;color:var(--text-soft);font-size:18px;line-height:1.6}
-  .community{margin:24px 0 0;color:var(--text-soft);font-size:14px}
-  html.tk-on .community{min-height:21px}
+  .stats{display:flex;gap:48px;margin:40px 0 0;padding:24px 0 0;border-top:1px solid var(--line);max-width:480px}
+  .stats[hidden]{display:none}
+  .stat{display:flex;flex-direction:column;gap:4px}
+  .stat b{font-size:32px;font-weight:600;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums}
+  .stat span{font-size:14px;color:var(--text-soft)}
 
   .section-label{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-soft);margin:96px 0 24px}
   .tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:32px}
@@ -59,6 +62,8 @@
     .tools{gap:16px}
     a.tool{padding:28px;gap:24px}
     footer{margin-top:80px}
+    .stats{gap:32px}
+    .stat b{font-size:28px}
   }
 </style>
 </head>
@@ -69,7 +74,10 @@
     <h1>TrivialKits</h1>
     <p class="tag">Free tools for everyday file jobs.</p>
     <p class="intro">Like a water fountain: free, and there when you need it. No sign-up, no ads. Your files stay on your device.</p>
-    <p class="community" id="community"></p>
+    <div class="stats" id="stats" hidden>
+      <div class="stat"><b id="stat-files"></b><span>files made smaller</span></div>
+      <div class="stat"><b id="stat-saved"></b><span>space saved, by everyone</span></div>
+    </div>
   </header>
 
   <main>
@@ -118,7 +126,9 @@
 <script>
   TK.stats().then(function(s){
     if(!s || s.files < TK.SHOW_FROM) return;
-    document.getElementById('community').textContent = TK.fmtCount(s.files) + ' files done. ' + TK.fmtBytes(s.saved) + ' saved.';
+    document.getElementById('stat-files').textContent = TK.fmtCount(s.files);
+    document.getElementById('stat-saved').textContent = TK.fmtBytes(s.saved);
+    document.getElementById('stats').hidden = false;
   });
 </script>
 </body>

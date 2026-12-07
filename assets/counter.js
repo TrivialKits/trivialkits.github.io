@@ -51,27 +51,47 @@
   var FILE_MILESTONES = [100, 1000, 10000, 100000, 1000000];
   var SAVED_MILESTONES = [1 * GB, 10 * GB, 100 * GB, 1 * TB, 10 * TB];
 
+  // Returns [number, rest of the sentence], or null.
   function milestone(t) {
     var i, m;
     for (i = SAVED_MILESTONES.length - 1; i >= 0; i--) {
       m = SAVED_MILESTONES[i];
-      if (t.prevSaved < m && t.saved >= m) return 'We just passed ' + fmtBytes(m) + ' saved.';
+      if (t.prevSaved < m && t.saved >= m) return ['We just passed ', fmtBytes(m), ' saved.'];
     }
     for (i = FILE_MILESTONES.length - 1; i >= 0; i--) {
       m = FILE_MILESTONES[i];
-      if (t.prevFiles < m && t.files >= m) return 'We just passed ' + fmtCount(m) + ' files.';
+      if (t.prevFiles < m && t.files >= m) return ['We just passed ', fmtCount(m), ' files.'];
     }
-    return '';
+    return null;
   }
 
-  // One quiet line for the end of a job. Empty until the total passes SHOW_FROM.
-  function community(t, savedSomething) {
-    if (!t || t.files < SHOW_FROM) return '';
+  // The line for the end of a job, as [before, number, after]. Null until the total passes SHOW_FROM.
+  function communityParts(t, savedSomething) {
+    if (!t || t.files < SHOW_FROM) return null;
     var m = milestone(t);
-    if (m) return m;
+    if (m) { m.milestone = true; return m; }
     return savedSomething
-      ? fmtBytes(t.saved) + ' saved by everyone so far.'
-      : fmtCount(t.files) + ' files done by everyone so far.';
+      ? ['', fmtBytes(t.saved), ' saved by everyone so far.']
+      : ['', fmtCount(t.files), ' files done by everyone so far.'];
+  }
+
+  function community(t, savedSomething) {
+    var p = communityParts(t, savedSomething);
+    return p ? p.join('') : '';
+  }
+
+  // Fills el with the line, the number in bold. Leaves el hidden when there's nothing to show.
+  function showCommunity(el, t, savedSomething) {
+    var p = communityParts(t, savedSomething);
+    if (!p) return;
+    el.textContent = '';
+    var line = document.createElement('span');
+    line.appendChild(document.createTextNode(p[0]));
+    var b = document.createElement('strong'); b.textContent = p[1]; line.appendChild(b);
+    line.appendChild(document.createTextNode(p[2]));
+    el.appendChild(line);
+    el.classList.toggle('milestone', !!p.milestone);
+    el.hidden = false;
   }
 
   // Shows the "we only count..." sentence only while counting is actually on.
@@ -81,5 +101,5 @@
     for (var i = 0; i < nodes.length; i++) nodes[i].hidden = false;
   });
 
-  window.TK = { SHOW_FROM: SHOW_FROM, fmtCount: fmtCount, fmtBytes: fmtBytes, stats: stats, report: report, community: community };
+  window.TK = { SHOW_FROM: SHOW_FROM, fmtCount: fmtCount, fmtBytes: fmtBytes, stats: stats, report: report, community: community, showCommunity: showCommunity };
 })();
