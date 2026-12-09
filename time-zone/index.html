@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="../assets/theme.js"></script>
+<title>Time Zone Converter</title>
+<meta name="description" content="Find a meeting time across countries. Free, and everything runs in your browser.">
+<link rel="icon" type="image/svg+xml" href="../assets/time-zone.svg">
+<link rel="stylesheet" href="../assets/tk.css">
+<style>
+  .when-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+  .add{display:flex;gap:16px;align-items:flex-end}
+  .add > div{flex:1 1 auto}
+  .results{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:16px}
+  .card{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 44px;gap:8px 24px;align-items:center;background:var(--card);border-radius:16px;padding:24px}
+  .card.source{border:2px solid var(--text);padding:22px}
+  .who{display:flex;flex-direction:column;gap:0;min-width:0}
+  .who strong{font-size:18px;line-height:24px;font-weight:600}
+  .who span{font-size:14px;line-height:24px;color:var(--text-soft)}
+  .when{display:flex;flex-direction:column;min-width:0}
+  .time{font-family:var(--font-display);font-size:32px;font-weight:600;line-height:40px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .date{font-size:14px;line-height:24px;color:var(--text-soft)}
+  .shift{font-size:14px;line-height:24px;font-weight:700}
+  .dst{grid-column:1 / 3;font-size:14px;line-height:24px;color:var(--text-soft);margin:0}
+  .dst::before{content:"\21BB  "}
+  .x{width:44px;height:44px;border:1px solid var(--edge);border-radius:50%;background:var(--surface);color:var(--text);font-size:20px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+  .x:hover{border-color:var(--text)}
+  .badge{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--text);border-radius:8px;padding:0 8px;line-height:24px;margin-bottom:4px;align-self:flex-start}
+  @media (max-width:640px){
+    .when-grid{grid-template-columns:1fr}
+    .card{grid-template-columns:minmax(0,1fr) 44px;padding:16px}
+    .card.source{padding:14px}
+    .when{grid-column:1 / 2}
+    .dst{grid-column:1 / 3}
+    .x{grid-row:1;grid-column:2}
+    .add{flex-direction:column;align-items:stretch}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="hub" href="../"><span>&larr;</span>TrivialKits</a>
+  <img class="tool-icon" src="../assets/time-zone.svg" alt="" width="56" height="56">
+  <h1>Time Zone Converter</h1>
+  <p class="sub">Find a meeting time across countries. Nothing is uploaded.</p>
+
+  <main class="stack">
+    <div class="when-grid">
+      <div>
+        <label for="date">Date</label>
+        <input type="date" id="date">
+      </div>
+      <div>
+        <label for="time">Time</label>
+        <input type="time" id="time" step="300">
+      </div>
+      <div>
+        <label for="from">Your time zone</label>
+        <input type="text" id="from" list="zones" autocomplete="off" spellcheck="false" placeholder="Europe/Vilnius">
+      </div>
+    </div>
+    <datalist id="zones"></datalist>
+
+    <p class="warn" id="warn" hidden></p>
+
+    <ul class="results" id="rows" aria-label="Meeting time in each place"></ul>
+
+    <div class="add">
+      <div>
+        <label for="add">Add a place</label>
+        <input type="text" id="add" list="zones" autocomplete="off" spellcheck="false" placeholder="Tokyo, or Asia/Tokyo">
+      </div>
+      <button class="btn ghost" id="add-btn" type="button">Add place</button>
+    </div>
+
+    <div class="row">
+      <button class="btn" id="copy" type="button">Copy summary</button>
+    </div>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+  </main>
+
+  <p class="note">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto;margin-top:4px"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+    <span>Nothing leaves this device. Times follow each country's own clock rules, including daylight saving.<span data-counting hidden> We only count how many times it is used.</span></span>
+  </p>
+</div>
+
+<script src="tz.js"></script>
+<script src="../assets/counter.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var DEFAULTS = ['Europe/Vilnius', 'Europe/Copenhagen', 'Asia/Kolkata', 'America/New_York', 'America/Los_Angeles', 'UTC'];
+
+  // All zone names the browser knows, for the search lists.
+  var ALL = [];
+  try { ALL = Intl.supportedValuesOf('timeZone'); } catch (e) {}
+  if (ALL.indexOf('UTC') < 0) ALL.push('UTC');
+  if (!ALL.length || ALL.length < 20) ALL = DEFAULTS.concat(['Europe/London', 'Europe/Berlin', 'Asia/Tokyo', 'Asia/Singapore', 'Australia/Sydney']);
+  var list = $('zones');
+  ALL.forEach(function (z) { var o = document.createElement('option'); o.value = z; list.appendChild(o); });
+
+  var deviceZone = '';
+  try { deviceZone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+  var state = { source: TZ.isValidZone(deviceZone) ? deviceZone : 'Europe/Vilnius', places: [] };
+  state.places = DEFAULTS.filter(function (z) { return z !== state.source; });
+
+  // Turns what someone typed ("Tokyo", "new york", "Asia/Tokyo") into a zone name, or ''.
+  function findZone(q) {
+    q = q.trim();
+    if (!q) return '';
+    var exact = ALL.filter(function (z) { return z.toLowerCase() === q.toLowerCase(); })[0];
+    if (exact) return exact;
+    var key = q.toLowerCase().replace(/\s+/g, '_');
+    var hits = ALL.filter(function (z) { return z.split('/').pop().toLowerCase() === key; });
+    return hits[0] || '';
+  }
+
+  // Start with today's date and the next full hour in the user's zone.
+  (function () {
+    var f = TZ.localFields(state.source, Date.now() + 3600000);
+    $('date').value = f.y + '-' + String(f.mo).padStart(2, '0') + '-' + String(f.d).padStart(2, '0');
+    $('time').value = String(f.h).padStart(2, '0') + ':00';
+    $('from').value = state.source;
+  })();
+
+  var last = null;
+
+  function render() {
+    var warn = $('warn'), rows = $('rows');
+    warn.hidden = true; rows.textContent = ''; last = null;
+    $('status').textContent = '';
+
+    var d = $('date').value.split('-').map(Number), t = $('time').value.split(':').map(Number);
+    if (d.length !== 3 || isNaN(d[0]) || t.length < 2 || isNaN(t[0])) {
+      rows.innerHTML = '<li class="date" style="list-style:none">Pick a date and a time to see the result.</li>'; $('copy').disabled = true; return;
+    }
+    if (!TZ.isValidZone(state.source)) { rows.innerHTML = '<li class="date" style="list-style:none">Choose your time zone from the list.</li>'; $('copy').disabled = true; return; }
+
+    var r = TZ.zonedToInstant(d[0], d[1], d[2], t[0], t[1], state.source);
+    if (r.status === 'gap') warn.textContent = 'That time does not exist in ' + TZ.cityName(state.source) + ' on that date, because clocks jump forward. Showing the first moment after the jump.';
+    if (r.status === 'ambiguous') warn.textContent = 'That time happens twice in ' + TZ.cityName(state.source) + ' on that date, because clocks go back. Showing the first one.';
+    warn.hidden = !warn.textContent;
+
+    var zones = [state.source].concat(state.places);
+    var data = zones.map(function (z) { return TZ.describe(z, r.ms, state.source); });
+    last = data;
+
+    data.forEach(function (row, i) {
+      var li = document.createElement('li');
+      li.className = 'card' + (i === 0 ? ' source' : '');
+      var name = TZ.cityName(row.zone);
+
+      var who = document.createElement('div'); who.className = 'who';
+      if (i === 0) { var b = document.createElement('span'); b.className = 'badge'; b.textContent = 'Your time'; who.appendChild(b); }
+      var s1 = document.createElement('strong'); s1.textContent = name; who.appendChild(s1);
+      var s2 = document.createElement('span'); s2.textContent = row.offset + ' · ' + row.zone; who.appendChild(s2);
+      li.appendChild(who);
+
+      var when = document.createElement('div'); when.className = 'when';
+      var tm = document.createElement('span'); tm.className = 'time'; tm.textContent = row.time; when.appendChild(tm);
+      var dt = document.createElement('span'); dt.className = 'date'; dt.textContent = row.date; when.appendChild(dt);
+      if (row.dayShift !== 0) { var sh = document.createElement('span'); sh.className = 'shift'; sh.textContent = (row.dayShift > 0 ? '+ ' : '− ') + TZ.shiftText(row.dayShift); when.appendChild(sh); }
+      li.appendChild(when);
+
+      if (i === 0) { li.appendChild(document.createElement('span')); }
+      else {
+        var x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.textContent = '×';
+        x.setAttribute('aria-label', 'Remove ' + name);
+        x.addEventListener('click', function () {
+          state.places.splice(i - 1, 1); render();
+          $('status').textContent = 'Removed ' + name + '.';
+          $('add').focus();
+        });
+        li.appendChild(x);
+      }
+
+      if (row.clocksChange) { var p = document.createElement('p'); p.className = 'dst'; p.textContent = 'Clocks change in this country on this date.'; li.appendChild(p); }
+      rows.appendChild(li);
+    });
+    $('copy').disabled = false;
+  }
+
+  function addPlace() {
+    var q = $('add').value, z = findZone(q), status = $('status');
+    if (!q.trim()) { status.textContent = 'Type a city or a zone name first.'; return; }
+    if (!z) { status.textContent = 'No place found for "' + q.trim() + '". Pick one from the list, like Asia/Tokyo.'; return; }
+    if (z === state.source || state.places.indexOf(z) >= 0) { status.textContent = TZ.cityName(z) + ' is already on the list.'; return; }
+    state.places.push(z); $('add').value = ''; render();
+    $('status').textContent = 'Added ' + TZ.cityName(z) + '.';
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
+    return new Promise(function (ok, fail) {
+      var ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      var done = false; try { done = document.execCommand('copy'); } catch (e) {}
+      ta.remove(); done ? ok() : fail();
+    });
+  }
+
+  $('copy').addEventListener('click', function () {
+    if (!last) return;
+    copyText(TZ.summary(last, state.source)).then(function () {
+      $('status').textContent = 'Copied the schedule.';
+      if (window.TK) TK.task('timezone');
+    }, function () { $('status').textContent = 'Your browser did not allow copying. Select the times above and copy them by hand.'; });
+  });
+
+  $('date').addEventListener('input', render);
+  $('time').addEventListener('input', render);
+  $('from').addEventListener('change', function () {
+    var z = findZone(this.value);
+    if (!z) { $('status').textContent = 'Choose your time zone from the list, like Europe/Vilnius.'; return; }
+    state.source = z; this.value = z;
+    state.places = state.places.filter(function (p) { return p !== z; });
+    render();
+  });
+  $('add-btn').addEventListener('click', addPlace);
+  $('add').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); addPlace(); } });
+  render();
+})();
+</script>
+</body>
+</html>
