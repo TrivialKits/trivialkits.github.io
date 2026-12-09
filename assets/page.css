@@ -1,0 +1,44 @@
+/* TrivialKits page frame: shared by every page, so the top bar, header and spacing are identical everywhere.
+   The pieces: .wrap (container) > .topbar (back link left, theme switch right) > .page-head (icon, title, subtitle) > content.
+   Spacing system (8px scale): 16 top margin, 44 bar, 40 gap, then icon 80 + 24, title 56 + 16, subtitle, 48 before content. */
+
+@font-face{font-family:'Mona Sans';src:url('fonts/MonaSans-Expanded.woff2') format('woff2');font-weight:200 900;font-style:normal;font-display:swap}
+
+body{margin:0;padding:16px 0 120px}
+.wrap{max-width:960px;margin:0 auto;padding:0 32px}
+
+/* Top bar: navigation. Same height as the theme switch, so the back link lines up with it. */
+.topbar{display:flex;align-items:center;justify-content:space-between;height:44px}
+.hub{display:inline-flex;align-items:center;min-height:44px;font-size:14px;font-weight:500;color:var(--text-soft,var(--ink-soft,#6e6e73));text-decoration:none;transition:color .15s}
+.hub:hover{color:var(--text,var(--ink,#1d1d1f))}
+.hub span{opacity:.55;margin-right:6px}
+.topbar .tk-theme{position:static;margin-left:auto}
+
+/* Header */
+.page-head{text-align:center;margin:40px 0 48px}
+.page-head .logo{display:block;width:80px;height:80px;margin:0 auto 24px}
+.page-head h1{font-family:'Mona Sans','Inter',system-ui,-apple-system,'Segoe UI',sans-serif;font-weight:700;font-size:48px;line-height:56px;letter-spacing:-.02em;margin:0 0 16px;color:var(--navy,var(--text,#1d1d1f))}
+.page-head .sub{margin:0 auto;max-width:560px;font-size:18px;line-height:28px;color:var(--text-soft,var(--ink-soft,#6e6e73))}
+
+@media (max-width:640px){
+  body{padding:12px 0 80px}
+  .wrap{padding:0 20px}
+  .page-head{margin:24px 0 32px}
+  .page-head .logo{width:64px;height:64px}
+  .page-head h1{font-size:36px;line-height:40px}
+}
+
+/* Entrance: header pieces, then each block of content, rise a little and fade in, one after another. */
+@keyframes tk-rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.page-head > *{animation:tk-rise .6s cubic-bezier(.2,.7,.2,1) both}
+.page-head > :nth-child(1){animation-delay:.04s}
+.page-head > :nth-child(2){animation-delay:.11s}
+.page-head > :nth-child(3){animation-delay:.18s}
+.wrap > :not(.topbar):not(.page-head){animation:tk-rise .6s cubic-bezier(.2,.7,.2,1) both;animation-delay:.28s}
+.wrap > :nth-child(4){animation-delay:.34s}
+.wrap > :nth-child(5){animation-delay:.40s}
+.wrap > :nth-child(n+6){animation-delay:.46s}
+.wrap > [data-own-motion]{animation:none}
+@media (prefers-reduced-motion:reduce){
+  .page-head > *,.wrap > *{animation:none!important}
+}

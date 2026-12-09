@@ -13,6 +13,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js"></script>
+<link rel="stylesheet" href="../assets/page.css">
 <style>
   :root{
     color-scheme: light;
@@ -25,6 +26,7 @@
     --shadow:none;
     --serif:'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
     --sans:'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-display:'Mona Sans','Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   }
   :root[data-theme="dark"]{
     color-scheme: dark;
@@ -38,15 +40,7 @@
   }
   *{box-sizing:border-box}
   html,body{margin:0}
-  body{font-family:var(--sans);color:var(--ink);background:var(--cream);line-height:1.5;-webkit-font-smoothing:antialiased;padding:112px 0 120px}
-  .wrap{max-width:960px;margin:0 auto;padding:0 32px}
-  .hub{display:inline-block;font-size:14px;font-weight:500;color:var(--ink-soft);text-decoration:none;margin-bottom:48px;transition:color .15s}
-  .hub:hover{color:var(--ink)}
-  .hub span{opacity:.55;margin-right:6px}
-  .logo{display:block;width:60px;height:60px;margin:0 0 24px}
-  header{margin-bottom:48px}
-  h1{font-weight:600;font-size:48px;line-height:1.1;margin:0 0 16px;color:var(--navy);letter-spacing:-.025em}
-  .sub{margin:0;color:var(--ink-soft);max-width:560px;font-size:18px;line-height:1.6}
+  body{font-family:var(--sans);color:var(--ink);background:var(--cream);line-height:1.5;-webkit-font-smoothing:antialiased}
   .drop{margin-top:24px;border:1.5px dashed var(--dash);border-radius:16px;background:var(--surface);padding:48px 24px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s,transform .05s}
   .drop:hover{border-color:var(--teal)}
   .drop.drag{border-color:var(--teal);background:var(--mint)}
@@ -75,7 +69,7 @@
   .note p{margin:0}
   .note p+p{margin-top:8px}
   .note svg{flex:0 0 auto;margin-top:3px;color:var(--ink-soft)}
-  .go{font-family:var(--sans);font-weight:600;font-size:15px;background:var(--teal);color:#fff;border:none;border-radius:10px;padding:14px 24px;cursor:pointer;transition:background .15s,transform .05s;display:inline-flex;align-items:center;gap:9px;flex:0 0 auto}
+  .go{font-family:var(--sans);font-weight:600;font-size:15px;background:var(--teal);color:#fff;border:none;border-radius:10px;min-height:46px;padding:0 24px;cursor:pointer;transition:background .15s,transform .05s;display:inline-flex;align-items:center;gap:9px;flex:0 0 auto}
   :root[data-theme="dark"] .go{color:#000}
   .go:hover:not(:disabled){background:var(--teal-deep)}
   .go:active:not(:disabled){transform:translateY(1px)}
@@ -83,7 +77,7 @@
   .go:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
   @keyframes sp{to{transform:rotate(360deg)}}
   .modes{display:inline-flex;background:var(--surface-2);border:1px solid var(--line);border-radius:11px;padding:4px;gap:4px}
-  .modes button{font-family:var(--sans);font-weight:600;font-size:14px;border:none;background:transparent;color:var(--ink-soft);padding:8px 20px;border-radius:8px;cursor:pointer;transition:background .15s,color .15s}
+  .modes button{min-height:44px;font-family:var(--sans);font-weight:600;font-size:14px;border:none;background:transparent;color:var(--ink-soft);padding:8px 20px;border-radius:8px;cursor:pointer;transition:background .15s,color .15s}
   .modes button[aria-selected="true"]{background:var(--surface);color:var(--navy);box-shadow:0 0 0 1px var(--line)}
   .modes button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
   li.file{display:flex;align-items:center;gap:16px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 20px}
@@ -122,16 +116,16 @@
   .custombox.show{display:block}
   .custombox label{font-size:13px;color:var(--ink-soft);font-weight:600;display:block;margin-bottom:8px}
   .custombox .row{display:flex;align-items:center;gap:0;max-width:220px}
-  .custombox input{font-family:var(--sans);font-size:15px;color:var(--ink);background:var(--surface);border:1px solid var(--line-strong);border-radius:9px 0 0 9px;padding:10px 12px;border-right:none;width:100%}
+  .custombox input{height:46px;line-height:24px;font-family:var(--sans);font-size:15px;color:var(--ink);background:var(--surface);border:1px solid var(--line-strong);border-radius:9px 0 0 9px;padding:10px 12px;border-right:none;width:100%}
   .custombox input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 2px var(--mint)}
-  .custombox .unit{background:var(--surface-2);border:1px solid var(--line-strong);border-left:none;border-radius:0 9px 9px 0;padding:10px 14px;font-size:15px;color:var(--ink-soft)}
+  .custombox .unit{display:flex;align-items:center;height:46px;color:var(--ink);background:var(--surface-2);border:1px solid var(--line-strong);border-left:none;border-radius:0 9px 9px 0;padding:10px 14px;font-size:15px}
   .bar{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between}
   .fname{display:flex;flex-direction:column;gap:8px;flex:1 1 220px;min-width:0}
   .fname label{font-size:13px;color:var(--ink-soft);font-weight:600}
-  .fname .field{display:flex;align-items:center}
-  .fname input{font-family:var(--sans);font-size:15px;color:var(--ink);background:var(--surface);border:1px solid var(--line-strong);border-radius:9px 0 0 9px;padding:10px 12px;flex:1 1 auto;min-width:0;border-right:none}
+  .fname .field{display:flex;align-items:stretch}
+  .fname input{height:46px;line-height:24px;font-family:var(--sans);font-size:15px;color:var(--ink);background:var(--surface);border:1px solid var(--line-strong);border-radius:9px 0 0 9px;padding:10px 12px;flex:1 1 auto;min-width:0;border-right:none}
   .fname input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 2px var(--mint)}
-  .fname .ext{background:var(--surface-2);border:1px solid var(--line-strong);border-left:none;border-radius:0 9px 9px 0;padding:10px 12px;font-size:15px;color:var(--ink-soft)}
+  .fname .ext{display:flex;align-items:center;height:46px;color:var(--ink);background:var(--surface-2);border:1px solid var(--line-strong);border-left:none;border-radius:0 9px 9px 0;padding:10px 12px;font-size:15px}
   .go .spin{width:16px;height:16px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;display:none}
   :root[data-theme="dark"] .go .spin{border-color:rgba(0,0,0,.3);border-top-color:#000}
   .go.busy .spin{display:inline-block}
@@ -158,11 +152,6 @@
   .namehint{font-size:13px;color:var(--ink-soft);margin:0}
   .namehint[hidden]{display:none}
   @media (max-width:640px){
-    body{padding:56px 0 80px}
-    .wrap{padding:0 20px}
-    h1{font-size:36px}
-    header{margin-bottom:32px}
-    .hub{margin-bottom:32px}
     .panel,.listhead{margin-top:32px}
     .note{margin-top:32px}
     .levels{grid-template-columns:1fr}
@@ -174,9 +163,9 @@
 </head>
 <body>
 <div class="wrap">
-<a class="hub" href="https://trivialkits.github.io/"><span>&larr;</span>TrivialKits</a>
-<img class="logo" src="../assets/pdf-compressor.svg" alt="" width="60" height="60">
-  <header>
+<div class="topbar"><a class="hub" href="../" aria-label="Back to TrivialKits"><span>&larr;</span>Back</a></div>
+  <header class="page-head">
+    <img class="logo" src="../assets/pdf-compressor.svg" alt="" width="80" height="80">
     <h1>PDF Combiner &amp; Compressor</h1>
     <p class="sub">Merge PDFs, or make them smaller. Nothing is uploaded.</p>
   </header>
@@ -238,6 +227,7 @@
   </p>
 </div>
 <script src="../assets/counter.js"></script>
+<script src="../assets/success.js"></script>
 <script>
 const { PDFDocument, PDFName, PDFNumber, PDFRawStream, PDFArray } = PDFLib;
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -252,7 +242,9 @@ let dlmode='zip';
 const panelCombine=$('panel-combine'),panelCompress=$('panel-compress'),tabCombine=$('tab-combine'),tabCompress=$('tab-compress');
 
 function fmtSize(b){ if(b<1024)return b+' B'; if(b<1048576)return (b/1024).toFixed(0)+' KB'; return (b/1048576).toFixed(2)+' MB'; }
-function setStatus(m,k){ statusEl.textContent=m||''; statusEl.className='status'+(k?' '+k:''); communityEl.hidden=true; againBtn.hidden=true; }
+function setStatus(m,k){ statusEl.textContent=m||''; statusEl.className='status'+(k?' '+k:''); communityEl.hidden=true; againBtn.hidden=true; if(k==='ok'&&window.TKSuccess) TKSuccess.check(statusEl); }
+// After every download that saved something (1% or more) gets a quiet burst of confetti.
+function celebrate(){}   // confetti lives on the "Yeay!" button in the community line
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function countUse(tool,n,before,after){
   TK.report(tool,n,before,after).then(t=>{ TK.showCommunity(communityEl,t,after<before); });
@@ -373,7 +365,7 @@ function resultNames(){
   done.forEach((f,i)=>{ const n=keep?safeName(f.name,'file')+'-compressed':(done.length>1?base+'-'+(i+1):base); let u=n,k=2; while(used.has(u.toLowerCase())) u=n+'-'+(k++); used.add(u.toLowerCase()); m.set(f.id,u); });
   return m;
 }
-function countFiles(list){ const fresh=list.filter(f=>f.res&&f.res.bytes&&!f.counted); if(!fresh.length)return; fresh.forEach(f=>f.counted=true); countUse('pdf-compress',fresh.length,fresh.reduce((n,f)=>n+f.size,0),fresh.reduce((n,f)=>n+f.res.bytes.length,0)); }
+function countFiles(list){ const got=list.filter(f=>f.res&&f.res.bytes); celebrate(got.reduce((n,f)=>n+f.size,0),got.reduce((n,f)=>n+f.res.bytes.length,0)); const fresh=list.filter(f=>f.res&&f.res.bytes&&!f.counted); if(!fresh.length)return; fresh.forEach(f=>f.counted=true); countUse('pdf-compress',fresh.length,fresh.reduce((n,f)=>n+f.size,0),fresh.reduce((n,f)=>n+f.res.bytes.length,0)); }
 function getTarget(){ if(level!=='custom') return null; const t=parseFloat(targetInput.value); return t>0?t*1048576:NaN; }
 
 /* MERGE */
@@ -389,6 +381,7 @@ mergeBtn.addEventListener('click',async()=>{
     const head=(u.length>1?u.length+' PDFs, now one':n+'.pdf downloaded')+' ('+fmtSize(b.length)+', '+pg+(pg===1?' page':' pages')+')';
     if(shrinkOn.checked&&!shrunk) setStatus('Done. '+head+'. It could not get any smaller, so it is the plain merge.','warn');
     else setStatus('Done. '+head+(shrunk?', '+pct(b.length,merged)+'% smaller than the plain merge.':'.'),'ok');
+    if(shrunk) celebrate(merged,b.length);
     if(shrinkOn.checked) countUse('pdf-compress',u.length,merged,b.length); else countUse('pdf-merge',u.length,b.length,b.length);
     againBtn.hidden=false; }
   catch(err){ setStatus('Merge failed: '+(err&&err.message?err.message:'unknown error'),'bad'); }
@@ -564,7 +557,7 @@ compressBtn.addEventListener('click',async()=>{
     dlBtn.textContent=done.length>1?'Download all':'Download'; dlBtn.hidden=false; dlRow.hidden=done.length<2; dlHint.hidden=!(done.length>1&&dlmode==='separate');
     const before=done.reduce((n,f)=>n+f.size,0), after=done.reduce((n,f)=>n+f.res.bytes.length,0);
     if(same===done.length){ setStatus((done.length>1?'These files were':'This file was')+" already as small as it gets. Try the other method or a stronger level.",'warn'); againBtn.hidden=false; return; }
-    let msg='Done. '+(done.length>1?done.length+' files, ':'')+fmtSize(before)+' → '+fmtSize(after)+', '+pct(after,before)+'% smaller.';
+    let msg='You saved '+fmtSize(before-after)+' ('+pct(after,before)+'%). '+(done.length>1?done.length+' files, ':'')+fmtSize(before)+' → '+fmtSize(after)+'.';
     if(same) msg+=' '+same+(same===1?' file was':' files were')+' already as small as it gets.';
     if(miss) msg+=' '+miss+(miss===1?' file':' files')+" couldn't reach your target"+(method==='keep'?'. Flatten can go lower.':'.');
     if(fail) msg+=' '+fail+(fail===1?' file':' files')+" couldn't be compressed.";

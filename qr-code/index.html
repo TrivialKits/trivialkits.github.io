@@ -7,6 +7,7 @@
 <title>QR Code Generator</title>
 <meta name="description" content="Turn a link or text into a QR code. Free, and everything runs in your browser.">
 <link rel="icon" type="image/svg+xml" href="../assets/qr-code.svg">
+<link rel="stylesheet" href="../assets/page.css">
 <link rel="stylesheet" href="../assets/tk.css">
 <style>
   .preview{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;min-height:320px}
@@ -21,10 +22,12 @@
 </head>
 <body>
 <div class="wrap">
-  <a class="hub" href="../"><span>&larr;</span>TrivialKits</a>
-  <img class="tool-icon" src="../assets/qr-code.svg" alt="" width="56" height="56">
-  <h1>QR Code Generator</h1>
-  <p class="sub">Turn a link or text into a QR code. Nothing is uploaded.</p>
+  <div class="topbar"><a class="hub" href="../" aria-label="Back to TrivialKits"><span>&larr;</span>Back</a></div>
+  <header class="page-head">
+    <img class="logo" src="../assets/qr-code.svg" alt="" width="80" height="80">
+    <h1>QR Code Generator</h1>
+    <p class="sub">Turn a link or text into a QR code. Nothing is uploaded.</p>
+  </header>
 
   <main class="stack">
     <div class="cols">
@@ -84,10 +87,10 @@
           <button class="btn ghost" id="dl-svg" type="button" disabled>Download SVG</button>
           <button class="btn ghost" id="copy" type="button" disabled hidden>Copy image</button>
         </div>
-        <p class="status" id="status" role="status" aria-live="polite"></p>
+        <div class="statusrow"><p class="status" id="status" role="status" aria-live="polite"></p><button class="linkbtn" id="again" type="button">Start over</button></div>
       </div>
 
-      <div class="panel preview" id="preview">
+      <div class="tile preview" id="preview">
         <canvas id="cv" role="img" aria-label="QR code preview" hidden></canvas>
         <p class="empty" id="empty">Type or paste a link to see your QR code.</p>
       </div>
@@ -102,6 +105,7 @@
 
 <script src="../assets/vendor/qrcode.js"></script>
 <script src="../assets/counter.js"></script>
+<script src="../assets/success.js"></script>
 <script>
 (function () {
   qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];   // keep non-English text intact
@@ -264,6 +268,21 @@
   });
   update();
 })();
+</script>
+<script>
+  /* Check mark on a finished download */
+  new MutationObserver(function () { var s = document.getElementById('status'); if (/^Downloaded|^Copied/.test(s.textContent) && !s.querySelector('.tk-check')) TKSuccess.check(s); }).observe(document.getElementById('status'), { childList: true, characterData: true, subtree: true });
+</script>
+<script>
+  /* Start over: back to an empty form with the default look. */
+  document.getElementById('again').addEventListener('click', function () {
+    var $ = function (id) { return document.getElementById(id); };
+    function set(id, v, ev) { var e = $(id); if (e.type === 'checkbox') e.checked = v; else e.value = v; e.dispatchEvent(new Event(ev || 'input', { bubbles: true })); }
+    set('fg', '#000000'); set('bg', '#ffffff'); set('clear', false, 'change'); set('ecl', 'M', 'change'); set('pad', '4');
+    var med = document.querySelector('#size [data-px="512"]'); if (med) med.click();
+    document.querySelector('details.more').open = false;
+    set('text', ''); $('status').textContent = ''; $('text').focus();
+  });
 </script>
 </body>
 </html>

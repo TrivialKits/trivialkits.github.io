@@ -8,6 +8,7 @@
 <meta name="description" content="Free tools for everyday file jobs. No sign-up, no ads. Everything runs in your browser.">
 <link rel="icon" type="image/svg+xml" href="./assets/hub-logo.svg">
 <link rel="preload" href="./assets/fonts/MonaSans-Expanded.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./assets/page.css">
 <style>
   @font-face{font-family:'Inter';src:url('./assets/fonts/Inter-latin-wght.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap}
   /* Headings use Mona Sans Expanded (SIL Open Font License, see assets/fonts/OFL-MonaSans.txt), hosted here. */
@@ -43,76 +44,82 @@
   }
   *{box-sizing:border-box}
   html,body{margin:0}
-  body{font-family:var(--font);color:var(--text);background:var(--bg);line-height:1.5;-webkit-font-smoothing:antialiased;padding:96px 0 96px}
-  .wrap{max-width:960px;margin:0 auto;padding:0 24px}
+  body{font-family:var(--font);color:var(--text);background:var(--bg);line-height:1.5;-webkit-font-smoothing:antialiased}
 
-  header{text-align:center}
-  .logo{display:block;width:80px;height:80px;margin:0 auto 24px}
-  h1{font-family:var(--font-display);font-weight:700;font-size:48px;letter-spacing:-.02em;line-height:56px;margin:0 0 16px}
-  .tag{margin:0;font-size:20px;font-weight:500;line-height:32px}
-  .intro{margin:16px auto 0;max-width:480px;color:var(--text-soft);font-size:16px;line-height:24px}
-
-  /* Grid: 3 columns of 288px with 24px gaps = 912px, the width inside the container.
-     Tool cards and stat cards use the same columns, so they line up exactly.
-     Everything sits on an 8px scale. */
-  .tools{list-style:none;margin:64px 0 0;padding:0 0 16px;display:flex;gap:24px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:thin}
-  .tools li{flex:0 0 288px;scroll-snap-align:start;display:flex}
-  .tools li:first-child{margin-left:auto}
-  .tools li:last-child{margin-right:auto}
-  a.tool{position:relative;display:flex;flex-direction:column;gap:24px;width:100%;padding:32px;text-decoration:none;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:16px;transition:border-color .15s}
+  /* Six equal columns with 24px gaps, inside the 896px content width. Two flagship tools span 3 columns each on the first row.
+     The other tools span 2 columns each on the next rows, the same width as the stats strip above. */
+  .tools{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:24px}
+  .tools li{grid-column:span 2;display:flex}
+  .tools li.flagship{grid-column:span 3}
+  a.tool{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:24px;width:100%;padding:32px 24px;text-decoration:none;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:16px;transition:border-color .15s}
   a.tool:hover{border-color:var(--line-strong)}
   a.tool:focus-visible{outline:2px solid var(--text);outline-offset:3px}
   .tool .icon{display:block;width:56px;height:56px}
-  .tool .name{font-family:var(--font-display);font-weight:600;font-size:18px;letter-spacing:-.01em;line-height:24px;min-height:48px;margin:0;padding-right:32px}
-  .tool .desc{color:var(--text-soft);font-size:15px;line-height:24px;margin:8px 0 0}
-  .tool .arrow{position:absolute;top:32px;right:32px;color:var(--text-soft);transition:transform .15s, color .15s}
+  .tool .name{font-family:var(--font-display);font-weight:600;font-size:16px;letter-spacing:-.01em;line-height:24px;margin:0}
+  .tool .desc{color:var(--text-soft);font-size:14px;line-height:24px;margin:8px 0 0}
+  .flagship a.tool{padding:48px 24px}
+  .flagship .name{font-size:22px;line-height:32px}
+  .flagship .desc{font-size:16px}
+  .tool .arrow{position:absolute;top:24px;right:24px;color:var(--text-soft);transition:transform .15s, color .15s}
   a.tool:hover .arrow{transform:translateX(4px);color:var(--text)}
 
-  /* Stats: tinted cards on the same columns. Add a card by copying a .stat block. Shown only once enough files are counted. */
-  .stats{display:grid;grid-template-columns:repeat(auto-fit,288px);justify-content:center;gap:24px;margin:24px 0 0}
+  /* Stats: one small, quiet strip above the tools, on the same width as the grid. Shown only once enough files are counted. */
+  .stats{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0;margin:0;padding:16px 0;background:var(--card);border-radius:16px}
   .stats[hidden]{display:none}
-  .stat{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;background:var(--card);border-radius:16px;padding:32px}
-  .stat b{font-family:var(--font-display);font-size:48px;font-weight:600;letter-spacing:-.02em;line-height:56px;font-variant-numeric:tabular-nums}
-  .stat .lbl{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-soft);line-height:16px}
-  .meter{width:100%;height:4px;border-radius:2px;background:var(--line);overflow:hidden;margin-top:8px}
-  .meter i{display:block;height:100%;width:0;background:var(--text);border-radius:2px;transition:width 1s cubic-bezier(.2,.7,.2,1)}
-  .stat .next{font-size:12px;line-height:16px;color:var(--text-soft)}
+  .stats:not([hidden]),.tools li{animation:tk-rise .6s cubic-bezier(.2,.7,.2,1) both}
+  .stats:not([hidden]){animation-delay:.26s}
+  .tools li:nth-child(1){animation-delay:.34s}
+  .tools li:nth-child(2){animation-delay:.41s}
+  .tools li:nth-child(3){animation-delay:.48s}
+  .tools li:nth-child(4){animation-delay:.55s}
+  .tools li:nth-child(5){animation-delay:.62s}
+  .tools li:nth-child(n+6){animation-delay:.69s}
+  .stats:not([hidden]) + .tools{margin-top:24px}
+  .stat{display:flex;flex-direction:column;align-items:center;gap:0;text-align:center;padding:0 16px}
+  .stat[hidden]{display:none}
+  .stat + .stat{border-left:1px solid var(--line)}
+  .stat b{font-family:var(--font-display);font-size:24px;font-weight:600;letter-spacing:-.02em;line-height:32px;font-variant-numeric:tabular-nums}
+  .stat .lbl{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-soft);line-height:16px}
 
   footer{margin-top:80px;text-align:center;color:var(--text-soft);font-size:14px}
 
   @media (max-width:640px){
-    body{padding:56px 0 64px}
-    h1{font-size:36px;line-height:40px}
-    .tools{flex-direction:column;overflow:visible;padding:0;gap:16px;margin-top:48px}
-    .tools li{flex:0 0 auto}
-    .tools li:first-child{margin-left:0}
-    .tools li:last-child{margin-right:0}
-    a.tool{padding:24px}
-    .tool .name{min-height:0}
-    .tool .arrow{top:24px;right:24px}
-    .stats{grid-template-columns:1fr;gap:16px}
-    .stat{padding:24px}
-    .stat b{font-size:40px}
+    .tools{grid-template-columns:1fr;gap:16px}
+    .stats:not([hidden]) + .tools{margin-top:16px}
+    .tools li,.tools li.flagship{grid-column:auto}
+    a.tool,.flagship a.tool{padding:24px}
+    .flagship .name{font-size:18px;line-height:24px}
+    .flagship .desc{font-size:14px}
+    .stats{gap:0;padding:12px 0}
+    .stat{padding:0 8px}
+    .stat b{font-size:20px;line-height:28px}
+    .stat .lbl{font-size:10px}
     footer{margin-top:64px}
   }
   @media (prefers-reduced-motion: reduce){
-    a.tool,.tool .arrow,.meter i{transition:none}
+    a.tool,.tool .arrow,
     a.tool:hover .arrow{transform:none}
   }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
+  <div class="topbar"></div>
+  <header class="page-head">
     <img class="logo" src="./assets/hub-logo.svg" alt="TrivialKits logo" width="80" height="80">
     <h1>TrivialKits</h1>
-    <p class="tag">Free tools for everyday file jobs.</p>
-    <p class="intro">Like a water fountain: free, and there when you need it. No sign-up, no ads. Your files stay on your device.</p>
+    <p class="sub">Free tools for everyday file jobs.</p>
   </header>
 
-  <main>
+  <main data-own-motion>
+    <div class="stats" id="stats" hidden>
+      <div class="stat" id="st-saved" role="group"><b aria-hidden="true"></b><span class="lbl" aria-hidden="true">space saved</span></div>
+      <div class="stat" id="st-files" role="group"><b aria-hidden="true"></b><span class="lbl" aria-hidden="true">files made smaller</span></div>
+      <div class="stat" id="st-tasks" role="group" hidden><b aria-hidden="true"></b><span class="lbl" aria-hidden="true">tasks done</span></div>
+    </div>
+
     <ul class="tools" aria-label="Tools">
-      <li>
+      <li class="flagship">
         <a class="tool" href="./pdf-combiner/">
           <img class="icon" src="./assets/pdf-compressor.svg" alt="" width="56" height="56">
           <div class="text">
@@ -123,7 +130,7 @@
         </a>
       </li>
 
-      <li>
+      <li class="flagship">
         <a class="tool" href="./image-compressor/">
           <img class="icon" src="./assets/image-compressor.svg" alt="" width="56" height="56">
           <div class="text">
@@ -168,6 +175,7 @@
       </li>
 
       <!-- Add a tool: copy this block (the whole <li>), point href to the new folder, edit name + desc.
+           Add class="flagship" to the <li> only for a main tool (wide card, first row).
       <li>
         <a class="tool" href="./tool-folder/">
           <img class="icon" src="./assets/tool-folder.svg" alt="" width="56" height="56">
@@ -181,29 +189,16 @@
       -->
     </ul>
 
-    <div class="stats" id="stats" hidden>
-      <div class="stat" id="st-saved" role="group">
-        <b aria-hidden="true"></b><span class="lbl" aria-hidden="true">space saved, by everyone</span>
-        <div class="meter" aria-hidden="true"><i></i></div><span class="next" aria-hidden="true"></span>
-      </div>
-      <div class="stat" id="st-files" role="group">
-        <b aria-hidden="true"></b><span class="lbl" aria-hidden="true">files made smaller</span>
-        <div class="meter" aria-hidden="true"><i></i></div><span class="next" aria-hidden="true"></span>
-      </div>
-      <div class="stat" id="st-tasks" role="group" hidden>
-        <b aria-hidden="true"></b><span class="lbl" aria-hidden="true">tasks done</span>
-        <div class="meter" aria-hidden="true"><i></i></div><span class="next" aria-hidden="true"></span>
-      </div>
-    </div>
   </main>
 
   <footer>Made by the TrivialKits crew.</footer>
 </div>
 <script src="./assets/counter.js"></script>
+<script src="./assets/success.js"></script>
 <script>
   /* Dashboard. Stays hidden until enough files are counted, and when the counter is off, blocked or fails.
      Each stat counts up once (instantly under reduced motion). Screen readers get the final value from
-     aria-label; the animated number is hidden from them. The thin bar shows progress to the next round number.
+     aria-label; the animated number is hidden from them.
      "Tasks done" is hidden if the Worker is an older version that does not send it. */
   TK.stats().then(function (s) {
     if (!s || typeof s.files !== 'number' || s.files < TK.SHOW_FROM) return;
@@ -215,12 +210,9 @@
     document.getElementById('st-tasks').hidden = defs.length < 3;
     document.getElementById('stats').hidden = false;
     defs.forEach(function (d) {
-      var box = document.getElementById(d.id), pr = TK.progress(d.value, d.kind);
+      var box = document.getElementById(d.id);
       box.setAttribute('aria-label', d.fmt(d.value) + ' ' + d.label);
       TK.countUp(box.querySelector('b'), d.value, d.fmt);
-      box.querySelector('.next').textContent = pr.next === null ? 'Past the last milestone' : 'Next: ' + d.fmt(pr.next);
-      var bar = box.querySelector('.meter i');
-      requestAnimationFrame(function () { requestAnimationFrame(function () { bar.style.width = pr.pct + '%'; }); });
     });
   });
 </script>

@@ -11,6 +11,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<link rel="stylesheet" href="../assets/page.css">
 <style>
   :root{
     color-scheme: light;
@@ -23,6 +24,7 @@
     --shadow:none;
     --serif:'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
     --sans:'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-display:'Mona Sans','Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   }
   :root[data-theme="dark"]{
     color-scheme: dark;
@@ -36,15 +38,7 @@
   }
   *{box-sizing:border-box}
   html,body{margin:0}
-  body{font-family:var(--sans);color:var(--ink);background:var(--cream);line-height:1.5;-webkit-font-smoothing:antialiased;padding:112px 0 120px}
-  .wrap{max-width:960px;margin:0 auto;padding:0 32px}
-  .hub{display:inline-block;font-size:14px;font-weight:500;color:var(--ink-soft);text-decoration:none;margin-bottom:48px;transition:color .15s}
-  .hub:hover{color:var(--ink)}
-  .hub span{opacity:.55;margin-right:6px}
-  .logo{display:block;width:60px;height:60px;margin:0 0 24px}
-  header{margin-bottom:48px}
-  h1{font-weight:600;font-size:48px;line-height:1.1;margin:0 0 16px;color:var(--navy);letter-spacing:-.025em}
-  .sub{margin:0;color:var(--ink-soft);max-width:560px;font-size:18px;line-height:1.6}
+  body{font-family:var(--sans);color:var(--ink);background:var(--cream);line-height:1.5;-webkit-font-smoothing:antialiased}
   .drop{margin-top:24px;border:1.5px dashed var(--dash);border-radius:16px;background:var(--surface);padding:48px 24px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s,transform .05s}
   .drop:hover{border-color:var(--teal)}
   .drop.drag{border-color:var(--teal);background:var(--mint)}
@@ -73,7 +67,7 @@
   .note p{margin:0}
   .note p+p{margin-top:8px}
   .note svg{flex:0 0 auto;margin-top:3px;color:var(--ink-soft)}
-  .go{font-family:var(--sans);font-weight:600;font-size:15px;background:var(--teal);color:#fff;border:none;border-radius:10px;padding:14px 24px;cursor:pointer;transition:background .15s,transform .05s;display:inline-flex;align-items:center;gap:9px;flex:0 0 auto}
+  .go{font-family:var(--sans);font-weight:600;font-size:15px;background:var(--teal);color:#fff;border:none;border-radius:10px;min-height:46px;padding:0 24px;cursor:pointer;transition:background .15s,transform .05s;display:inline-flex;align-items:center;gap:9px;flex:0 0 auto}
   :root[data-theme="dark"] .go{color:#000}
   .go:hover:not(:disabled){background:var(--teal-deep)}
   .go:active:not(:disabled){transform:translateY(1px)}
@@ -94,7 +88,7 @@
   .dlhint{font-size:14px;color:var(--ink-soft);margin:16px 0 0}
   .field-label{font-size:13px;color:var(--ink-soft);font-weight:600;margin:0 0 12px}
   .seg{display:inline-flex;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:4px;gap:4px;flex-wrap:wrap}
-  .seg button{font-family:var(--sans);font-weight:600;font-size:14px;border:none;background:transparent;color:var(--ink-soft);padding:8px 16px;border-radius:7px;cursor:pointer;transition:background .15s,color .15s}
+  .seg button{min-height:44px;font-family:var(--sans);font-weight:600;font-size:14px;border:none;background:transparent;color:var(--ink-soft);padding:8px 16px;border-radius:7px;cursor:pointer;transition:background .15s,color .15s}
   .seg button[aria-pressed="true"]{background:var(--surface);color:var(--navy);box-shadow:0 0 0 1px var(--line)}
   .seg button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
   .row2{display:flex;flex-wrap:wrap;gap:32px;margin-top:32px}
@@ -107,9 +101,9 @@
   .level .lv-desc{font-size:13px;color:var(--ink-soft);line-height:1.4;margin-top:4px}
   .level:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
   .inrow{display:flex;align-items:center;max-width:220px}
-  .inrow input{font-family:var(--sans);font-size:15px;color:var(--ink);background:var(--surface);border:1px solid var(--line-strong);border-radius:9px 0 0 9px;padding:10px 12px;border-right:none;width:100%}
+  .inrow input{height:46px;line-height:24px;font-family:var(--sans);font-size:15px;color:var(--ink);background:var(--surface);border:1px solid var(--line-strong);border-radius:9px 0 0 9px;padding:10px 12px;border-right:none;width:100%}
   .inrow input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 2px var(--mint)}
-  .inrow .unit{background:var(--surface-2);border:1px solid var(--line-strong);border-left:none;border-radius:0 9px 9px 0;padding:10px 14px;font-size:15px;color:var(--ink-soft)}
+  .inrow .unit{display:flex;align-items:center;height:46px;color:var(--ink);background:var(--surface-2);border:1px solid var(--line-strong);border-left:none;border-radius:0 9px 9px 0;padding:10px 14px;font-size:15px}
   .inrow.solo input{border-right:1px solid var(--line-strong);border-radius:9px}
   .field-hint{font-size:14px;color:var(--ink-soft);margin:8px 0 0}
   .custombox .inrow{margin-top:16px}
@@ -118,7 +112,7 @@
   .custombox{display:none}
   .custombox.show{display:block}
   .bar{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin-top:40px}
-  .go.ghost{background:transparent;color:var(--ink);border:1px solid var(--line-strong)}
+  .go.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line-strong)}
   .go.ghost:hover:not(:disabled){background:var(--surface-2)}
   :root[data-theme="dark"] .go.ghost{color:var(--ink)}
   .go .spin{width:16px;height:16px;border:2px solid rgba(127,127,127,.35);border-top-color:currentColor;border-radius:50%;animation:sp .7s linear infinite;display:none}
@@ -126,11 +120,6 @@
   .go.busy .lbl{display:none}
   .hide{display:none}
   @media (max-width:640px){
-    body{padding:56px 0 80px}
-    .wrap{padding:0 20px}
-    h1{font-size:36px}
-    header{margin-bottom:32px}
-    .hub{margin-bottom:32px}
     .panel,.listhead{margin-top:32px}
     .note{margin-top:32px}
     .levels{grid-template-columns:1fr}
@@ -146,9 +135,9 @@
 </head>
 <body>
 <div class="wrap">
-  <a class="hub" href="https://trivialkits.github.io/"><span>&larr;</span>TrivialKits</a>
-  <img class="logo" src="../assets/image-compressor.svg" alt="" width="60" height="60">
-  <header>
+  <div class="topbar"><a class="hub" href="../" aria-label="Back to TrivialKits"><span>&larr;</span>Back</a></div>
+  <header class="page-head">
+    <img class="logo" src="../assets/image-compressor.svg" alt="" width="80" height="80">
     <h1>Image Compressor</h1>
     <p class="sub">Shrink, resize or convert images. Nothing is uploaded.</p>
   </header>
@@ -227,6 +216,7 @@
 </div>
 
 <script src="../assets/counter.js"></script>
+<script src="../assets/success.js"></script>
 <script>
 let files=[], uid=0, fmt='keep', level='medium', compressed=false, dlmode='zip';
 const $=id=>document.getElementById(id);
@@ -235,10 +225,12 @@ const customBox=$('custombox'),targetInput=$('target'),maxdimInput=$('maxdim'),b
 const runBtn=$('runbtn'),dlBtn=$('dlbtn'),dlModeEl=$('dlmode'),dlHint=$('dlhint'),communityEl=$('community'),resetBtn=$('reset'),againBtn=$('again');
 
 function fmtSize(b){ if(b<1024)return b+' B'; if(b<1048576)return (b/1024).toFixed(0)+' KB'; return (b/1048576).toFixed(2)+' MB'; }
-function setStatus(m,k){ statusEl.textContent=m||''; statusEl.className='status'+(k?' '+k:''); communityEl.hidden=true; againBtn.hidden=true; }
+function setStatus(m,k){ statusEl.textContent=m||''; statusEl.className='status'+(k?' '+k:''); communityEl.hidden=true; againBtn.hidden=true; if(k==='ok'&&window.TKSuccess) TKSuccess.check(statusEl); }
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 // Count a download once. Only the files that were just downloaded and not counted before.
 function countOuts(list){
+  // Confetti on every download that saved something (1% or more); counting below happens once per file.
+  const got=list.filter(f=>f.outBlob), gb=got.reduce((s,f)=>s+f.origSize,0), ga=got.reduce((s,f)=>s+f.outSize,0);
   const fresh=list.filter(f=>f.outBlob&&!f.counted); if(!fresh.length) return;
   fresh.forEach(f=>{ f.counted=true; });
   const before=fresh.reduce((s,f)=>s+f.origSize,0), after=fresh.reduce((s,f)=>s+f.outSize,0);
@@ -384,7 +376,11 @@ runBtn.addEventListener('click', async ()=>{
     dlModeEl.classList.toggle('hide', !multi);
     dlHint.classList.toggle('hide', !(multi && dlmode==='separate'));
     const pct=Math.round((1-totOut/totIn)*100);
-    setStatus('Done. '+done+(done===1?' image':' images')+', '+fmtSize(totIn)+' down to '+fmtSize(totOut)+', '+(pct>=0?pct:0)+'% smaller.', 'ok'); againBtn.hidden=false;
+    const what=done+(done===1?' image':' images')+', '+fmtSize(totIn)+' → '+fmtSize(totOut)+'.';
+    if(pct<=0) setStatus((done===1?'This image is':'These images are')+' already about as small as they get. '+what, 'warn');
+    else if(pct<10) setStatus('Done. Only '+pct+'% smaller. '+what, 'ok');
+    else setStatus('You saved '+fmtSize(totIn-totOut)+' ('+pct+'%). '+what, 'ok');
+    againBtn.hidden=false;
   }catch(err){ setStatus('Compression failed: '+(err&&err.message?err.message:'unknown error'), 'bad'); }
   finally{ runBtn.classList.remove('busy'); runBtn.disabled=false; }
 });

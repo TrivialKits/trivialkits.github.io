@@ -7,6 +7,9 @@
   var ENDPOINT = 'https://trivialkits-counter.trivialkits.workers.dev';      // e.g. 'https://trivialkits-counter.your-name.workers.dev'
   var SHOW_FROM = 10;     // keep the numbers hidden until the total reaches this
 
+  // Local review only: on localhost the page talks to docs/dev-server.py (fake numbers), never the real counter.
+  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) ENDPOINT = location.origin + '/__counter';
+
   var dnt = navigator.doNotTrack === '1';
   var on = !!ENDPOINT && !dnt;
   if (on) document.documentElement.classList.add('tk-on');
@@ -106,6 +109,13 @@
     var b = document.createElement('strong'); b.textContent = p[1]; line.appendChild(b);
     line.appendChild(document.createTextNode(p[2]));
     el.appendChild(line);
+    if (window.TKSuccess) {   // a little "Yeay!" button: confetti on click, just for fun
+      var y = document.createElement('button');
+      y.type = 'button'; y.className = 'tk-yeay';
+      y.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4.5-12 7.5 7.5z"/><path d="M13.5 5.5c.5-1 .5-2 0-3M18 9c1-.5 2-.5 3 0M16 4l1 1M20 13l1 1"/></svg>Yeay!';
+      y.addEventListener('click', function () { window.TKSuccess.confetti(y, { force: true }); });
+      el.appendChild(y);
+    }
     el.classList.toggle('milestone', !!p.milestone);
     el.hidden = false;
   }
