@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="../assets/theme.js"></script>
     <link rel="icon" type="image/svg+xml" href="../assets/image-compressor.svg">
 <title>Image Compressor</title>
 <meta name="description" content="Shrink, resize or convert images. Free, and everything runs in your browser.">
@@ -23,17 +24,15 @@
     --serif:'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
     --sans:'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   }
-  @media (prefers-color-scheme: dark){
-    :root{
-      color-scheme: dark;
-      --navy:#f5f5f7; --teal:#f5f5f7; --teal-deep:#ffffff;
-      --mint:#2c2c2e; --cream:#000000;
-      --ink:#f5f5f7; --ink-soft:#98989d;
-      --surface:#000000; --surface-2:#1c1c1e;
-      --line:#2c2c2e; --line-strong:#6c6c70; --dash:#3a3a3c;
-      --danger:#f5f5f7; --warn:#98989d;
-      --shadow:none;
-    }
+  :root[data-theme="dark"]{
+    color-scheme: dark;
+    --navy:#f5f5f7; --teal:#f5f5f7; --teal-deep:#ffffff;
+    --mint:#2c2c2e; --cream:#000000;
+    --ink:#f5f5f7; --ink-soft:#98989d;
+    --surface:#000000; --surface-2:#1c1c1e;
+    --line:#2c2c2e; --line-strong:#6c6c70; --dash:#3a3a3c;
+    --danger:#f5f5f7; --warn:#98989d;
+    --shadow:none;
   }
   *{box-sizing:border-box}
   html,body{margin:0}
@@ -69,13 +68,13 @@
   .community.milestone{background:#E6F8FA;color:#0B4F58}
   .community.milestone strong{color:#0B4F58}
   .community.milestone::before{background:#0264FB}
-  @media (prefers-color-scheme: dark){.community.milestone{background:#0B2A2E;color:#9BE3EC}.community.milestone strong{color:#E6F8FA}}
+  :root[data-theme="dark"] .community.milestone{background:#0B2A2E;color:#9BE3EC}:root[data-theme="dark"] .community.milestone strong{color:#E6F8FA}
   .note{margin-top:48px;font-size:14px;color:var(--ink-soft);display:flex;gap:10px;align-items:flex-start}
   .note p{margin:0}
   .note p+p{margin-top:8px}
   .note svg{flex:0 0 auto;margin-top:3px;color:var(--ink-soft)}
   .go{font-family:var(--sans);font-weight:600;font-size:15px;background:var(--teal);color:#fff;border:none;border-radius:10px;padding:14px 24px;cursor:pointer;transition:background .15s,transform .05s;display:inline-flex;align-items:center;gap:9px;flex:0 0 auto}
-  @media (prefers-color-scheme: dark){.go{color:#000}}
+  :root[data-theme="dark"] .go{color:#000}
   .go:hover:not(:disabled){background:var(--teal-deep)}
   .go:active:not(:disabled){transform:translateY(1px)}
   .go:disabled{opacity:.4;cursor:default}
@@ -121,7 +120,7 @@
   .bar{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin-top:40px}
   .go.ghost{background:transparent;color:var(--ink);border:1px solid var(--line-strong)}
   .go.ghost:hover:not(:disabled){background:var(--surface-2)}
-  @media (prefers-color-scheme: dark){.go.ghost{color:var(--ink)}}
+  :root[data-theme="dark"] .go.ghost{color:var(--ink)}
   .go .spin{width:16px;height:16px;border:2px solid rgba(127,127,127,.35);border-top-color:currentColor;border-radius:50%;animation:sp .7s linear infinite;display:none}
   .go.busy .spin{display:inline-block}
   .go.busy .lbl{display:none}
