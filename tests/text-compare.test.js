@@ -109,3 +109,8 @@ test('report is plain text, lists each change, and has no long dashes', () => {
   const w = word('The quick brown fox', 'The slow brown fox');
   assert.match(w.report, /^Text comparison \(word mode\)\n1 change: 1 changed\n\nChange 1 of 1 \(changed\)\n- quick\n\+ slow$/);
 });
+
+test('a missing final newline does not count as a change', () => {
+  assert.equal(line('a\nb\nc', 'a\nb\nc\n').counts.total, 0);
+  assert.deepEqual(line('alpha\nbeta\ngamma', 'alpha\nBETA\ngamma\ndelta').counts, { total: 2, added: 1, removed: 0, changed: 1 });
+});

@@ -20,6 +20,9 @@
       if (typeof Intl !== 'undefined' && Intl.Segmenter) opts.intlSegmenter = new Intl.Segmenter(undefined, { granularity: 'word' });
       parts = o.ignoreWhitespace ? Diff.diffWords(a, b, opts) : Diff.diffWordsWithSpace(a, b, opts);
     } else {
+      // A last line without a final newline is still the same line as one with it.
+      if (a && a.slice(-1) !== '\n') a += '\n';
+      if (b && b.slice(-1) !== '\n') b += '\n';
       // Our own comparison, so "ignore whitespace" covers spaces inside a line too (the library only trims line ends).
       var ws = !!o.ignoreWhitespace, ic = !!o.ignoreCase;
       var norm = function (t) { if (ws) t = t.replace(/\s+/g, ' ').trim(); if (ic) t = t.toLowerCase(); return t; };

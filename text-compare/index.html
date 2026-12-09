@@ -7,6 +7,7 @@
 <title>Text Comparison</title>
 <meta name="description" content="See what changed between two texts. Free, and everything runs in your browser.">
 <link rel="icon" type="image/svg+xml" href="../assets/text-compare.svg">
+<link rel="stylesheet" href="../assets/page.css">
 <link rel="stylesheet" href="../assets/tk.css">
 <style>
   :root{--add-bg:#e2f5e7;--add-text:#0f4a22;--del-bg:#fde7e7;--del-text:#7a1212;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace}
@@ -22,10 +23,10 @@
   .out{display:flex;flex-direction:column;gap:16px}
   .bar{display:flex;flex-wrap:wrap;align-items:center;gap:16px}
   .bar .grow{flex:1 1 240px;min-width:0}
-  .summary{font-size:18px;font-weight:600;line-height:24px;margin:0}
+  .summary{font-family:var(--font-display);font-size:20px;font-weight:600;line-height:28px;margin:0}
   .pos{font-size:14px;line-height:24px;color:var(--text-soft);margin:0;min-height:24px}
 
-  .diff{border:1px solid var(--edge);border-radius:12px;overflow:auto;max-height:70vh;background:var(--surface)}
+  .diff{border:1px solid var(--line);border-radius:12px;overflow:auto;max-height:70vh;background:var(--surface)}
   .ln{display:grid;grid-template-columns:48px 48px 24px minmax(0,1fr);font-family:var(--mono);font-size:14px;line-height:24px}
   .ln > *{padding:0 8px}
   .no{color:var(--text-soft);text-align:right;user-select:none}
@@ -61,10 +62,12 @@
 </head>
 <body>
 <div class="wrap">
-  <a class="hub" href="../"><span>&larr;</span>TrivialKits</a>
-  <img class="tool-icon" src="../assets/text-compare.svg" alt="" width="56" height="56">
-  <h1>Text Comparison</h1>
-  <p class="sub">See what changed between two texts. Nothing is uploaded.</p>
+  <div class="topbar"><a class="hub" href="../" aria-label="Back to TrivialKits"><span>&larr;</span>Back</a></div>
+  <header class="page-head">
+    <img class="logo" src="../assets/text-compare.svg" alt="" width="80" height="80">
+    <h1>Text Comparison</h1>
+    <p class="sub">See what changed between two texts. Nothing is uploaded.</p>
+  </header>
 
   <main class="stack">
     <div class="cols">
@@ -72,7 +75,7 @@
         <div class="side-head">
           <label for="a">Original</label>
           <span class="row" style="gap:8px">
-            <label class="btn ghost small file" for="fa">Open a text file<input type="file" id="fa" accept=".txt,.md,.csv,.json,.log,.xml,.html,.css,.js,.yml,.yaml,text/*"></label>
+            <label class="btn ghost small file" for="fa">Open a file<input type="file" id="fa" accept=".txt,.md,.csv,.json,.log,.xml,.html,.css,.js,.yml,.yaml,.pdf,text/*,application/pdf"></label>
           </span>
         </div>
         <textarea class="src" id="a" spellcheck="false" placeholder="Paste the first text here"></textarea>
@@ -81,7 +84,7 @@
         <div class="side-head">
           <label for="b">Changed</label>
           <span class="row" style="gap:8px">
-            <label class="btn ghost small file" for="fb">Open a text file<input type="file" id="fb" accept=".txt,.md,.csv,.json,.log,.xml,.html,.css,.js,.yml,.yaml,text/*"></label>
+            <label class="btn ghost small file" for="fb">Open a file<input type="file" id="fb" accept=".txt,.md,.csv,.json,.log,.xml,.html,.css,.js,.yml,.yaml,.pdf,text/*,application/pdf"></label>
           </span>
         </div>
         <textarea class="src" id="b" spellcheck="false" placeholder="Paste the second text here"></textarea>
@@ -117,7 +120,7 @@
       <button class="btn" id="go" type="button">Compare</button>
       <button class="btn ghost" id="cancel" type="button" hidden>Cancel</button>
     </div>
-    <p class="status" id="status" role="status" aria-live="polite"></p>
+    <div class="statusrow"><p class="status" id="status" role="status" aria-live="polite"></p><button class="linkbtn" id="again" type="button">Start over</button></div>
 
     <section class="out" id="out" aria-label="Result" hidden>
       <div class="bar">
@@ -135,13 +138,14 @@
 
   <p class="note">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto;margin-top:4px"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-    <span>Your text stays on this device. Changes are marked with + and &minus; as well as color.<span data-counting hidden> We only count how many times it is used.</span></span>
+    <span>Your text stays on this device. PDFs work when they have selectable text; scans are not read. Changes are marked with + and &minus; as well as color.<span data-counting hidden> We only count how many times it is used.</span></span>
   </p>
 </div>
 
 <script src="../assets/vendor/diff.min.js"></script>
 <script src="compare.js"></script>
 <script src="../assets/counter.js"></script>
+<script src="../assets/success.js"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -149,15 +153,52 @@
   var state = { mode: 'line', view: 'side', result: null, cur: -1, nodes: [], runId: 0, worker: null };
 
   // ---------- reading input ----------
+  var pdfReady = null;
+  function loadPdfJs() {
+    if (pdfReady) return pdfReady;
+    pdfReady = new Promise(function (ok, fail) {
+      var sc = document.createElement('script'); sc.src = '../assets/vendor/pdf.min.js';
+      sc.onload = function () { window.pdfjsLib.GlobalWorkerOptions.workerSrc = '../assets/vendor/pdf.worker.min.js'; ok(window.pdfjsLib); };
+      sc.onerror = function () { pdfReady = null; fail(new Error('load')); };
+      document.head.appendChild(sc);
+    });
+    return pdfReady;
+  }
+  // Text of a PDF, one line per line of the page, a blank line between pages. Scans have no text to read.
+  function pdfText(file) {
+    return loadPdfJs().then(function (lib) { return file.arrayBuffer().then(function (buf) { return lib.getDocument({ data: buf }).promise; }); })
+      .then(function (doc) {
+        var pages = [], n = doc.numPages, chain = Promise.resolve();
+        for (var i = 1; i <= n; i++) (function (i) {
+          chain = chain.then(function () { $('status').textContent = 'Reading page ' + i + ' of ' + n + '\u2026'; return doc.getPage(i); })
+            .then(function (pg) { return pg.getTextContent(); })
+            .then(function (tc) {
+              var out = '';
+              tc.items.forEach(function (it) { out += it.str + (it.hasEOL ? '\n' : ''); });
+              pages.push(out.replace(/[ \t]+\n/g, '\n').trim());
+            });
+        })(i);
+        return chain.then(function () { return pages.join('\n\n'); });
+      });
+  }
+
   function readFile(input, target) {
     var f = input.files && input.files[0]; input.value = '';
     if (!f) return;
-    if (f.size > MAX_BYTES) { $('status').textContent = f.name + ' is larger than 5 MB. Try a smaller file.'; return; }
+    var isPdf = /\.pdf$/i.test(f.name) || f.type === 'application/pdf';
+    if (f.size > (isPdf ? 25 : 5) * 1024 * 1024) { $('status').textContent = f.name + ' is larger than ' + (isPdf ? 25 : 5) + ' MB. Try a smaller file.'; return; }
+    var done = function (t, note) { target.value = t; $('status').textContent = note || ('Loaded ' + f.name + '.'); if (state.result) run(); };
+    if (isPdf) {
+      $('status').textContent = 'Reading ' + f.name + '\u2026';
+      pdfText(f).then(function (t) {
+        if (!t.trim()) { $('status').textContent = f.name + ' has no selectable text. It may be a scan, which this tool cannot read.'; return; }
+        done(t, 'Loaded the text of ' + f.name + '. Layout, images and tables are not kept.');
+      }, function () { $('status').textContent = 'Could not read ' + f.name + '. It may be damaged or protected with a password.'; });
+      return;
+    }
     f.text().then(function (t) {
-      if (t.indexOf('\u0000') >= 0) { $('status').textContent = f.name + ' does not look like a plain text file.'; return; }
-      target.value = t.replace(/^﻿/, '');
-      $('status').textContent = 'Loaded ' + f.name + '.';
-      if (state.result) run();
+      if (t.indexOf('\u0000') >= 0) { $('status').textContent = f.name + ' does not look like a plain text or PDF file.'; return; }
+      done(t.replace(/^\uFEFF/, ''));
     }, function () { $('status').textContent = 'Could not read ' + f.name + '.'; });
   }
   $('fa').addEventListener('change', function () { readFile(this, $('a')); });
@@ -331,6 +372,13 @@
   $('next').addEventListener('click', function () { go(1); });
   $('prev').addEventListener('click', function () { if (state.cur < 0) state.cur = 0; go(-1); });
 
+  // ---------- start over ----------
+  $('again').addEventListener('click', function () {
+    state.runId++; stopWorker(); busy(false);
+    $('a').value = ''; $('b').value = ''; state.result = null; state.nodes = []; state.cur = -1;
+    $('out').hidden = true; $('diff').textContent = ''; $('status').textContent = ''; $('a').focus();
+  });
+
   // ---------- controls ----------
   window.matchMedia('(max-width:640px)').addEventListener('change', function () { if (state.result) show(); });
   function seg(id, key, rerun) {
@@ -360,6 +408,11 @@
     }, function () { $('status').textContent = 'Your browser did not allow copying.'; });
   });
 })();
+</script>
+<script>
+  /* Check mark on a finished copy */
+  (function () { var el = document.getElementById('status');
+    new MutationObserver(function () { if (/^Copied/.test(el.textContent) && !el.querySelector('.tk-check')) TKSuccess.check(el); }).observe(el, { childList: true, characterData: true, subtree: true }); })();
 </script>
 </body>
 </html>

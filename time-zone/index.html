@@ -7,43 +7,58 @@
 <title>Time Zone Converter</title>
 <meta name="description" content="Find a meeting time across countries. Free, and everything runs in your browser.">
 <link rel="icon" type="image/svg+xml" href="../assets/time-zone.svg">
+<link rel="stylesheet" href="../assets/page.css">
 <link rel="stylesheet" href="../assets/tk.css">
 <style>
   .when-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
   .add{display:flex;gap:16px;align-items:flex-end}
   .add > div{flex:1 1 auto}
   .results{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:16px}
-  .card{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 44px;gap:8px 24px;align-items:center;background:var(--card);border-radius:16px;padding:24px}
-  .card.source{border:2px solid var(--text);padding:22px}
+  .card{position:relative;display:grid;grid-template-columns:calc(33.333% - 38.667px) calc(33.333% + 5.333px) minmax(0,1fr);gap:8px 24px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 20px 16px 44px}
+  .card.source{border-color:var(--navy);box-shadow:0 0 0 1px var(--navy)}
+  .card.dragging{opacity:.5}
+  .card.over{border-color:var(--teal)}
+  .grip{position:absolute;left:14px;top:50%;transform:translateY(-50%);cursor:grab;color:var(--ink-soft);display:grid;place-items:center;width:22px;height:44px;touch-action:none}
   .who{display:flex;flex-direction:column;gap:0;min-width:0}
-  .who strong{font-size:18px;line-height:24px;font-weight:600}
-  .who span{font-size:14px;line-height:24px;color:var(--text-soft)}
+  .who strong{font-size:15px;line-height:24px;font-weight:600}
+  .who span{font-size:13px;line-height:20px;color:var(--text-soft)}
   .when{display:flex;flex-direction:column;min-width:0}
-  .time{font-family:var(--font-display);font-size:32px;font-weight:600;line-height:40px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-  .date{font-size:14px;line-height:24px;color:var(--text-soft)}
-  .shift{font-size:14px;line-height:24px;font-weight:700}
-  .dst{grid-column:1 / 3;font-size:14px;line-height:24px;color:var(--text-soft);margin:0}
+  .time{font-family:var(--font-display);font-size:28px;font-weight:600;line-height:36px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .date{font-size:13px;line-height:20px;color:var(--text-soft)}
+  .shift{font-size:13px;line-height:20px;font-weight:600}
+  .dst{grid-column:1 / 3;font-size:13px;line-height:20px;color:var(--text-soft);margin:0}
   .dst::before{content:"\21BB  "}
-  .x{width:44px;height:44px;border:1px solid var(--edge);border-radius:50%;background:var(--surface);color:var(--text);font-size:20px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
-  .x:hover{border-color:var(--text)}
-  .badge{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--text);border-radius:8px;padding:0 8px;line-height:24px;margin-bottom:4px;align-self:flex-start}
+  .btns{display:flex;justify-self:end;gap:2px}
+  .x{width:44px;height:44px;border:none;border-radius:8px;background:transparent;color:var(--ink-soft);cursor:pointer;display:grid;place-items:center;transition:background .12s,color .12s}
+  .x:hover:not(:disabled){background:var(--mint);color:var(--teal-deep)}
+  .x:disabled{opacity:.3;cursor:default}
+  .x:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+  .badge{display:inline-block;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);line-height:20px;margin-bottom:2px;align-self:flex-start}
+  .combo{position:relative}
+  .combo-list{position:absolute;z-index:5;left:0;right:0;top:calc(100% + 4px);margin:0;padding:4px;list-style:none;max-height:280px;overflow:auto;background:var(--surface);border:1px solid var(--line-strong);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.12)}
+  .combo-list li{display:flex;justify-content:space-between;gap:16px;padding:10px 12px;border-radius:8px;cursor:pointer;font-size:15px;line-height:24px}
+  .combo-list li small{color:var(--ink-soft);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .combo-list li[aria-selected="true"],.combo-list li:hover{background:var(--mint)}
+  .combo-list .none{cursor:default;color:var(--ink-soft)}
   @media (max-width:640px){
     .when-grid{grid-template-columns:1fr}
-    .card{grid-template-columns:minmax(0,1fr) 44px;padding:16px}
-    .card.source{padding:14px}
+    .card{grid-template-columns:minmax(0,1fr) auto;padding:16px 8px 16px 36px}
+    .grip{left:8px}
     .when{grid-column:1 / 2}
     .dst{grid-column:1 / 3}
-    .x{grid-row:1;grid-column:2}
+    .btns{grid-row:1;grid-column:2}
     .add{flex-direction:column;align-items:stretch}
   }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <a class="hub" href="../"><span>&larr;</span>TrivialKits</a>
-  <img class="tool-icon" src="../assets/time-zone.svg" alt="" width="56" height="56">
-  <h1>Time Zone Converter</h1>
-  <p class="sub">Find a meeting time across countries. Nothing is uploaded.</p>
+  <div class="topbar"><a class="hub" href="../" aria-label="Back to TrivialKits"><span>&larr;</span>Back</a></div>
+  <header class="page-head">
+    <img class="logo" src="../assets/time-zone.svg" alt="" width="80" height="80">
+    <h1>Time Zone Converter</h1>
+    <p class="sub">Find a meeting time across countries. Nothing is uploaded.</p>
+  </header>
 
   <main class="stack">
     <div class="when-grid">
@@ -57,10 +72,9 @@
       </div>
       <div>
         <label for="from">Your time zone</label>
-        <input type="text" id="from" list="zones" autocomplete="off" spellcheck="false" placeholder="Europe/Vilnius">
+        <div class="combo"><input type="text" id="from" role="combobox" aria-expanded="false" aria-controls="from-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Search a city or zone"><ul class="combo-list" id="from-list" role="listbox" hidden></ul></div>
       </div>
     </div>
-    <datalist id="zones"></datalist>
 
     <p class="warn" id="warn" hidden></p>
 
@@ -69,7 +83,7 @@
     <div class="add">
       <div>
         <label for="add">Add a place</label>
-        <input type="text" id="add" list="zones" autocomplete="off" spellcheck="false" placeholder="Tokyo, or Asia/Tokyo">
+        <div class="combo"><input type="text" id="add" role="combobox" aria-expanded="false" aria-controls="add-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Search a city, like Tokyo"><ul class="combo-list" id="add-list" role="listbox" hidden></ul></div>
       </div>
       <button class="btn ghost" id="add-btn" type="button">Add place</button>
     </div>
@@ -77,7 +91,7 @@
     <div class="row">
       <button class="btn" id="copy" type="button">Copy summary</button>
     </div>
-    <p class="status" id="status" role="status" aria-live="polite"></p>
+    <div class="statusrow"><p class="status" id="status" role="status" aria-live="polite"></p><button class="linkbtn" id="again" type="button">Start over</button></div>
   </main>
 
   <p class="note">
@@ -88,6 +102,7 @@
 
 <script src="tz.js"></script>
 <script src="../assets/counter.js"></script>
+<script src="../assets/success.js"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -98,8 +113,57 @@
   try { ALL = Intl.supportedValuesOf('timeZone'); } catch (e) {}
   if (ALL.indexOf('UTC') < 0) ALL.push('UTC');
   if (!ALL.length || ALL.length < 20) ALL = DEFAULTS.concat(['Europe/London', 'Europe/Berlin', 'Asia/Tokyo', 'Asia/Singapore', 'Australia/Sydney']);
-  var list = $('zones');
-  ALL.forEach(function (z) { var o = document.createElement('option'); o.value = z; list.appendChild(o); });
+
+
+  // Search list under an input: shows every place when opened, narrows as you type.
+  function combo(input, listEl, onPick) {
+    var items = [], active = -1;
+    function build(q) {
+      q = q.trim().toLowerCase().replace(/_/g, ' ');
+      var exact = !q || ALL.some(function (z) { return z.toLowerCase().replace(/_/g, ' ') === q; });   // a finished choice: show everything
+      var res = ALL.filter(function (z) {
+        if (exact) return true;
+        return z.toLowerCase().replace(/_/g, ' ').indexOf(q) >= 0 || TZ.cityName(z).toLowerCase().indexOf(q) >= 0;
+      });
+      if (!exact) res.sort(function (a, b) {
+        var sa = TZ.cityName(a).toLowerCase().indexOf(q) === 0 ? 0 : 1, sb = TZ.cityName(b).toLowerCase().indexOf(q) === 0 ? 0 : 1;
+        return sa - sb || (a < b ? -1 : 1);
+      });
+      return res;
+    }
+    function open() {
+      items = build(input.value); active = -1; listEl.textContent = '';
+      if (!items.length) { var n = document.createElement('li'); n.className = 'none'; n.textContent = 'No place found.'; listEl.appendChild(n); }
+      items.forEach(function (z, i) {
+        var li = document.createElement('li'); li.setAttribute('role', 'option'); li.id = listEl.id + '-' + i; li.setAttribute('aria-selected', 'false');
+        var b = document.createElement('span'); b.textContent = TZ.cityName(z); var sm = document.createElement('small'); sm.textContent = z;
+        li.appendChild(b); li.appendChild(sm);
+        li.addEventListener('mousedown', function (e) { e.preventDefault(); pick(z); });
+        listEl.appendChild(li);
+      });
+      listEl.hidden = false; input.setAttribute('aria-expanded', 'true');
+    }
+    function close() { listEl.hidden = true; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); active = -1; }
+    function mark(i) {
+      var opts = listEl.querySelectorAll('[role=option]');
+      if (!opts.length) return;
+      active = (i + opts.length) % opts.length;
+      [].forEach.call(opts, function (o, k) { o.setAttribute('aria-selected', k === active ? 'true' : 'false'); });
+      opts[active].scrollIntoView({ block: 'nearest' });
+      input.setAttribute('aria-activedescendant', opts[active].id);
+    }
+    function pick(z) { input.value = z; close(); onPick(z); }
+    input.addEventListener('focus', function () { input.select(); open(); });
+    input.addEventListener('click', function () { if (listEl.hidden) open(); });
+    input.addEventListener('input', open);
+    input.addEventListener('blur', close);
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown') { e.preventDefault(); if (listEl.hidden) open(); mark(active + 1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); if (listEl.hidden) open(); mark(active - 1); }
+      else if (e.key === 'Escape' && !listEl.hidden) { e.preventDefault(); close(); }
+      else if (e.key === 'Enter' && !listEl.hidden && active >= 0) { e.preventDefault(); e.stopImmediatePropagation(); pick(items[active]); }
+    }, true);
+  }
 
   var deviceZone = '';
   try { deviceZone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
@@ -126,6 +190,17 @@
   })();
 
   var last = null;
+
+  // Start over: today's date, the next full hour, the device zone and the default places.
+  function startOver() {
+    state.source = TZ.isValidZone(deviceZone) ? deviceZone : 'Europe/Vilnius';
+    state.places = DEFAULTS.filter(function (z) { return z !== state.source; });
+    var f = TZ.localFields(state.source, Date.now() + 3600000);
+    $('date').value = f.y + '-' + String(f.mo).padStart(2, '0') + '-' + String(f.d).padStart(2, '0');
+    $('time').value = String(f.h).padStart(2, '0') + ':00';
+    $('from').value = state.source; $('add').value = '';
+    render();
+  }
 
   function render() {
     var warn = $('warn'), rows = $('rows');
@@ -166,14 +241,24 @@
 
       if (i === 0) { li.appendChild(document.createElement('span')); }
       else {
-        var x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.textContent = '×';
-        x.setAttribute('aria-label', 'Remove ' + name);
-        x.addEventListener('click', function () {
+        li.draggable = true; li.dataset.idx = String(i - 1);
+        var grip = document.createElement('span'); grip.className = 'grip'; grip.setAttribute('aria-hidden', 'true'); grip.title = 'Drag to reorder';
+        grip.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
+        li.appendChild(grip);
+        var btns = document.createElement('div'); btns.className = 'btns';
+        function mk(cls, label, path, disabled, fn) {
+          var b = document.createElement('button'); b.type = 'button'; b.className = 'x ' + cls; b.disabled = disabled; b.title = label; b.setAttribute('aria-label', label + ' ' + name);
+          b.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="' + path + '"/></svg>';
+          b.addEventListener('click', fn); btns.appendChild(b);
+        }
+        mk('up', 'Move up', 'M18 15l-6-6-6 6', i === 1, function () { moveTo(i - 1, i - 2, 'up'); });
+        mk('down', 'Move down', 'M6 9l6 6 6-6', i === data.length - 1, function () { moveTo(i - 1, i, 'down'); });
+        mk('del', 'Remove', 'M6 6l12 12M18 6L6 18', false, function () {
           state.places.splice(i - 1, 1); render();
           $('status').textContent = 'Removed ' + name + '.';
           $('add').focus();
         });
-        li.appendChild(x);
+        li.appendChild(btns);
       }
 
       if (row.clocksChange) { var p = document.createElement('p'); p.className = 'dst'; p.textContent = 'Clocks change in this country on this date.'; li.appendChild(p); }
@@ -182,10 +267,32 @@
     $('copy').disabled = false;
   }
 
+  // Reorder the places under "Your time". The first row stays put.
+  function moveTo(from, to, key) {
+    if (to < 0 || to >= state.places.length || from === to) return;
+    var m = state.places.splice(from, 1)[0]; state.places.splice(to, 0, m); render();
+    var li = $('rows').children[to + 1], b = li && li.querySelector('.' + key);
+    if (b && !b.disabled) b.focus(); else if (li) { var o = li.querySelector('.x:not(:disabled)'); if (o) o.focus(); }
+    $('status').textContent = 'Moved ' + TZ.cityName(m) + ' to position ' + (to + 1) + ' of ' + state.places.length + '.';
+  }
+  var dragIdx = null, rowsEl = $('rows');
+  rowsEl.addEventListener('dragstart', function (e) { var li = e.target.closest && e.target.closest('li.card'); if (!li || li.dataset.idx === undefined) return; dragIdx = Number(li.dataset.idx); li.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', ''); } catch (x) {} });
+  rowsEl.addEventListener('dragend', function () { dragIdx = null; [].forEach.call(rowsEl.querySelectorAll('.dragging,.over'), function (n) { n.classList.remove('dragging', 'over'); }); });
+  rowsEl.addEventListener('dragover', function (e) {
+    if (dragIdx === null) return; e.preventDefault();
+    var li = e.target.closest('li.card'); [].forEach.call(rowsEl.querySelectorAll('.over'), function (n) { n.classList.remove('over'); });
+    if (li && li.dataset.idx !== undefined) li.classList.add('over');
+  });
+  rowsEl.addEventListener('drop', function (e) {
+    if (dragIdx === null) return; e.preventDefault();
+    var li = e.target.closest('li.card'); if (!li || li.dataset.idx === undefined) return;
+    var to = Number(li.dataset.idx), from = dragIdx; dragIdx = null; moveTo(from, to, 'x');
+  });
+
   function addPlace() {
     var q = $('add').value, z = findZone(q), status = $('status');
     if (!q.trim()) { status.textContent = 'Type a city or a zone name first.'; return; }
-    if (!z) { status.textContent = 'No place found for "' + q.trim() + '". Pick one from the list, like Asia/Tokyo.'; return; }
+    if (!z) { status.textContent = 'No place found for "' + q.trim() + '". Pick one from the list, like Tokyo.'; return; }
     if (z === state.source || state.places.indexOf(z) >= 0) { status.textContent = TZ.cityName(z) + ' is already on the list.'; return; }
     state.places.push(z); $('add').value = ''; render();
     $('status').textContent = 'Added ' + TZ.cityName(z) + '.';
@@ -213,15 +320,23 @@
   $('time').addEventListener('input', render);
   $('from').addEventListener('change', function () {
     var z = findZone(this.value);
-    if (!z) { $('status').textContent = 'Choose your time zone from the list, like Europe/Vilnius.'; return; }
+    if (!z) { $('status').textContent = 'Choose your time zone from the list, like Vilnius.'; return; }
     state.source = z; this.value = z;
     state.places = state.places.filter(function (p) { return p !== z; });
     render();
   });
+  $('again').addEventListener('click', startOver);
   $('add-btn').addEventListener('click', addPlace);
   $('add').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); addPlace(); } });
+  combo($('from'), $('from-list'), function (z) { $('from').dispatchEvent(new Event('change')); });
+  combo($('add'), $('add-list'), function () { addPlace(); });
   render();
 })();
+</script>
+<script>
+  /* Check mark on a finished copy */
+  (function () { var el = document.getElementById('status');
+    new MutationObserver(function () { if (/^Copied/.test(el.textContent) && !el.querySelector('.tk-check')) TKSuccess.check(el); }).observe(el, { childList: true, characterData: true, subtree: true }); })();
 </script>
 </body>
 </html>
