@@ -7,11 +7,9 @@
 <title>TrivialKits</title>
 <meta name="description" content="Free tools for everyday file jobs. No sign-up, no ads. Everything runs in your browser.">
 <link rel="icon" type="image/svg+xml" href="./assets/hub-logo.svg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="preload" href="./assets/fonts/MonaSans-Expanded.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+  @font-face{font-family:'Inter';src:url('./assets/fonts/Inter-latin-wght.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap}
   /* Headings use Mona Sans Expanded (SIL Open Font License, see assets/fonts/OFL-MonaSans.txt), hosted here. */
   @font-face{
     font-family:'Mona Sans';
@@ -75,7 +73,10 @@
   .stats[hidden]{display:none}
   .stat{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;background:var(--card);border-radius:16px;padding:32px}
   .stat b{font-family:var(--font-display);font-size:48px;font-weight:600;letter-spacing:-.02em;line-height:56px;font-variant-numeric:tabular-nums}
-  .stat span{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-soft);line-height:16px}
+  .stat .lbl{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-soft);line-height:16px}
+  .meter{width:100%;height:4px;border-radius:2px;background:var(--line);overflow:hidden;margin-top:8px}
+  .meter i{display:block;height:100%;width:0;background:var(--text);border-radius:2px;transition:width 1s cubic-bezier(.2,.7,.2,1)}
+  .stat .next{font-size:12px;line-height:16px;color:var(--text-soft)}
 
   footer{margin-top:80px;text-align:center;color:var(--text-soft);font-size:14px}
 
@@ -95,7 +96,7 @@
     footer{margin-top:64px}
   }
   @media (prefers-reduced-motion: reduce){
-    a.tool,.tool .arrow{transition:none}
+    a.tool,.tool .arrow,.meter i{transition:none}
     a.tool:hover .arrow{transform:none}
   }
 </style>
@@ -133,6 +134,39 @@
         </a>
       </li>
 
+      <li>
+        <a class="tool" href="./qr-code/">
+          <img class="icon" src="./assets/qr-code.svg" alt="" width="56" height="56">
+          <div class="text">
+            <h2 class="name">QR Code Generator</h2>
+            <p class="desc">Turn a link into a QR code.</p>
+          </div>
+          <svg class="arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+      </li>
+
+      <li>
+        <a class="tool" href="./time-zone/">
+          <img class="icon" src="./assets/time-zone.svg" alt="" width="56" height="56">
+          <div class="text">
+            <h2 class="name">Time Zone Converter</h2>
+            <p class="desc">Find a meeting time across countries.</p>
+          </div>
+          <svg class="arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+      </li>
+
+      <li>
+        <a class="tool" href="./text-compare/">
+          <img class="icon" src="./assets/text-compare.svg" alt="" width="56" height="56">
+          <div class="text">
+            <h2 class="name">Text Comparison</h2>
+            <p class="desc">See what changed between two texts.</p>
+          </div>
+          <svg class="arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+      </li>
+
       <!-- Add a tool: copy this block (the whole <li>), point href to the new folder, edit name + desc.
       <li>
         <a class="tool" href="./tool-folder/">
@@ -148,8 +182,18 @@
     </ul>
 
     <div class="stats" id="stats" hidden>
-      <div class="stat"><b id="stat-files"></b><span>files made smaller</span></div>
-      <div class="stat"><b id="stat-saved"></b><span>space saved, by everyone</span></div>
+      <div class="stat" id="st-saved" role="group">
+        <b aria-hidden="true"></b><span class="lbl" aria-hidden="true">space saved, by everyone</span>
+        <div class="meter" aria-hidden="true"><i></i></div><span class="next" aria-hidden="true"></span>
+      </div>
+      <div class="stat" id="st-files" role="group">
+        <b aria-hidden="true"></b><span class="lbl" aria-hidden="true">files made smaller</span>
+        <div class="meter" aria-hidden="true"><i></i></div><span class="next" aria-hidden="true"></span>
+      </div>
+      <div class="stat" id="st-tasks" role="group" hidden>
+        <b aria-hidden="true"></b><span class="lbl" aria-hidden="true">tasks done</span>
+        <div class="meter" aria-hidden="true"><i></i></div><span class="next" aria-hidden="true"></span>
+      </div>
     </div>
   </main>
 
@@ -157,11 +201,27 @@
 </div>
 <script src="./assets/counter.js"></script>
 <script>
-  TK.stats().then(function(s){
-    if(!s || s.files < TK.SHOW_FROM) return;
-    document.getElementById('stat-files').textContent = TK.fmtCount(s.files);
-    document.getElementById('stat-saved').textContent = TK.fmtBytes(s.saved);
+  /* Dashboard. Stays hidden until enough files are counted, and when the counter is off, blocked or fails.
+     Each stat counts up once (instantly under reduced motion). Screen readers get the final value from
+     aria-label; the animated number is hidden from them. The thin bar shows progress to the next round number.
+     "Tasks done" is hidden if the Worker is an older version that does not send it. */
+  TK.stats().then(function (s) {
+    if (!s || typeof s.files !== 'number' || s.files < TK.SHOW_FROM) return;
+    var defs = [
+      { id: 'st-saved', value: s.saved, fmt: TK.fmtBytes, kind: 'bytes', label: 'space saved, by everyone' },
+      { id: 'st-files', value: s.files, fmt: TK.fmtCount, kind: 'count', label: 'files made smaller' }
+    ];
+    if (typeof s.tasks === 'number') defs.push({ id: 'st-tasks', value: s.tasks, fmt: TK.fmtCount, kind: 'count', label: 'tasks done' });
+    document.getElementById('st-tasks').hidden = defs.length < 3;
     document.getElementById('stats').hidden = false;
+    defs.forEach(function (d) {
+      var box = document.getElementById(d.id), pr = TK.progress(d.value, d.kind);
+      box.setAttribute('aria-label', d.fmt(d.value) + ' ' + d.label);
+      TK.countUp(box.querySelector('b'), d.value, d.fmt);
+      box.querySelector('.next').textContent = pr.next === null ? 'Past the last milestone' : 'Next: ' + d.fmt(pr.next);
+      var bar = box.querySelector('.meter i');
+      requestAnimationFrame(function () { requestAnimationFrame(function () { bar.style.width = pr.pct + '%'; }); });
+    });
   });
 </script>
 </body>
