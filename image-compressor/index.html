@@ -136,6 +136,13 @@
     .note{margin-top:32px}
     .levels{grid-template-columns:1fr}
   }
+  .heads{display:flex;align-items:baseline;gap:20px}
+  .linkbtn{white-space:nowrap;font-family:var(--sans);font-size:14px;font-weight:600;color:var(--ink-soft);background:none;border:none;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line-strong);transition:color .15s}
+  .linkbtn:hover{color:var(--ink)}
+  .linkbtn:focus-visible{outline:2px solid var(--teal);outline-offset:3px;border-radius:4px}
+  .statusrow{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-top:24px}
+  .statusrow .status{margin-top:0}
+  .linkbtn[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -150,12 +157,12 @@
   <div class="drop" id="drop" tabindex="0" role="button" aria-label="Add images">
     <div class="icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></div>
     <h2>Add images</h2>
-    <p>Drag files here, or <span class="browse">browse</span></p>
+    <p>Drag files here, paste, or <span class="browse">browse</span></p>
     <input type="file" id="picker" accept="image/*" multiple hidden>
   </div>
 
   <section id="listsec" class="hide">
-    <div class="listhead"><h3>Images</h3><span class="count" id="count"></span></div>
+    <div class="listhead"><h3>Images</h3><span class="heads"><span class="count" id="count"></span><button class="linkbtn" id="reset" type="button">Start over</button></span></div>
     <ul id="list"></ul>
 
     <div class="panel">
@@ -206,7 +213,7 @@
         </div>
       </div>
       <p class="dlhint hide" id="dlhint">Each file downloads on its own. Your browser may ask to allow that.</p>
-      <div class="status" id="status" role="status" aria-live="polite"></div>
+      <div class="statusrow"><div class="status" id="status" role="status" aria-live="polite"></div><button class="linkbtn" id="again" type="button" hidden>Start over</button></div>
       <p class="community" id="community" hidden></p>
     </div>
   </section>
@@ -226,10 +233,10 @@ let files=[], uid=0, fmt='keep', level='medium', compressed=false, dlmode='zip';
 const $=id=>document.getElementById(id);
 const dropEl=$('drop'),picker=$('picker'),listEl=$('list'),listSec=$('listsec'),countEl=$('count'),statusEl=$('status');
 const customBox=$('custombox'),targetInput=$('target'),maxdimInput=$('maxdim'),baseInput=$('basename'),keepNames=$('keepnames'),nameHint=$('namehint');
-const runBtn=$('runbtn'),dlBtn=$('dlbtn'),dlModeEl=$('dlmode'),dlHint=$('dlhint'),communityEl=$('community');
+const runBtn=$('runbtn'),dlBtn=$('dlbtn'),dlModeEl=$('dlmode'),dlHint=$('dlhint'),communityEl=$('community'),resetBtn=$('reset'),againBtn=$('again');
 
 function fmtSize(b){ if(b<1024)return b+' B'; if(b<1048576)return (b/1024).toFixed(0)+' KB'; return (b/1048576).toFixed(2)+' MB'; }
-function setStatus(m,k){ statusEl.textContent=m||''; statusEl.className='status'+(k?' '+k:''); communityEl.hidden=true; }
+function setStatus(m,k){ statusEl.textContent=m||''; statusEl.className='status'+(k?' '+k:''); communityEl.hidden=true; againBtn.hidden=true; }
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 // Count a download once. Only the files that were just downloaded and not counted before.
 function countOuts(list){
@@ -266,7 +273,7 @@ async function addFiles(fl){
   }
 }
 function removeFile(id){ files=files.filter(f=>f.id!==id); resetResults(); render(); if(!files.length) setStatus(''); }
-function resetResults(){ compressed=false; dlBtn.classList.add('hide'); dlModeEl.classList.add('hide'); dlHint.classList.add('hide'); files.forEach(f=>{ f.outBlob=null; f.outSize=0; f.outName=''; f.counted=false; }); }
+function resetResults(){ compressed=false; againBtn.hidden=true; dlBtn.classList.add('hide'); dlModeEl.classList.add('hide'); dlHint.classList.add('hide'); files.forEach(f=>{ f.outBlob=null; f.outSize=0; f.outName=''; f.counted=false; }); }
 
 function render(){
   listSec.classList.toggle('hide', files.length===0);
@@ -298,15 +305,30 @@ function render(){
 dropEl.addEventListener('click',()=>picker.click());
 dropEl.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); picker.click(); }});
 picker.addEventListener('change',e=>{ addFiles(e.target.files); picker.value=''; });
-['dragenter','dragover'].forEach(ev=>dropEl.addEventListener(ev,e=>{ e.preventDefault(); dropEl.classList.add('drag'); }));
-['dragleave','drop'].forEach(ev=>dropEl.addEventListener(ev,e=>{ e.preventDefault(); if(ev==='drop'||!dropEl.contains(e.relatedTarget)) dropEl.classList.remove('drag'); }));
-dropEl.addEventListener('drop',e=>{ if(e.dataTransfer.files&&e.dataTransfer.files.length) addFiles(e.dataTransfer.files); });
+let dragDepth=0; const hasFiles=e=>e.dataTransfer&&Array.from(e.dataTransfer.types||[]).includes('Files');
+document.addEventListener('dragenter',e=>{ if(!hasFiles(e))return; e.preventDefault(); dragDepth++; dropEl.classList.add('drag'); });
+document.addEventListener('dragover',e=>{ if(hasFiles(e)) e.preventDefault(); });
+document.addEventListener('dragleave',e=>{ if(!hasFiles(e))return; dragDepth=Math.max(0,dragDepth-1); if(!dragDepth) dropEl.classList.remove('drag'); });
+document.addEventListener('drop',e=>{ if(!hasFiles(e))return; e.preventDefault(); dragDepth=0; dropEl.classList.remove('drag'); if(e.dataTransfer.files&&e.dataTransfer.files.length) addFiles(e.dataTransfer.files); });
+document.addEventListener('paste',e=>{ const fl=Array.from((e.clipboardData&&e.clipboardData.files)||[]).filter(f=>f.type.startsWith('image/')); if(fl.length){ e.preventDefault(); addFiles(fl); } });
+
 
 $('fmt').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{ fmt=b.dataset.fmt; $('fmt').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b)); resetResults(); render(); }));
 document.querySelectorAll('.level').forEach(b=>b.addEventListener('click',()=>{ level=b.dataset.level; document.querySelectorAll('.level').forEach(x=>x.setAttribute('aria-pressed',x===b)); customBox.classList.toggle('show',level==='custom'); resetResults(); }));
 [maxdimInput,targetInput].forEach(el=>el.addEventListener('input',resetResults));
 baseInput.addEventListener('input',()=>{ resetResults(); render(); });
 keepNames.addEventListener('change',resetResults);
+
+/* start over */
+function reset(){
+  files=[]; fmt='keep'; level='medium'; dlmode='zip';
+  $('fmt').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.fmt==='keep'));
+  document.querySelectorAll('.level').forEach(x=>x.setAttribute('aria-pressed',x.dataset.level==='medium'));
+  dlModeEl.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.mode==='zip'));
+  customBox.classList.remove('show'); targetInput.value='200'; maxdimInput.value=''; baseInput.value='image'; keepNames.checked=false;
+  resetResults(); render(); setStatus('');
+}
+resetBtn.onclick=reset; againBtn.onclick=reset;
 
 /* encoding */
 function canvasFor(bmp,maxdim,flattenWhite){
@@ -363,7 +385,7 @@ runBtn.addEventListener('click', async ()=>{
     dlModeEl.classList.toggle('hide', !multi);
     dlHint.classList.toggle('hide', !(multi && dlmode==='separate'));
     const pct=Math.round((1-totOut/totIn)*100);
-    setStatus('Done. '+done+(done===1?' image':' images')+', '+fmtSize(totIn)+' down to '+fmtSize(totOut)+', '+(pct>=0?pct:0)+'% smaller.', 'ok');
+    setStatus('Done. '+done+(done===1?' image':' images')+', '+fmtSize(totIn)+' down to '+fmtSize(totOut)+', '+(pct>=0?pct:0)+'% smaller.', 'ok'); againBtn.hidden=false;
   }catch(err){ setStatus('Compression failed: '+(err&&err.message?err.message:'unknown error'), 'bad'); }
   finally{ runBtn.classList.remove('busy'); runBtn.disabled=false; }
 });

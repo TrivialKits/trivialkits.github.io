@@ -138,6 +138,26 @@
   .go.busy .spin{display:inline-block}
   .go.busy .label-go{display:none}
   .hide-sec{display:none}
+  .heads{display:flex;align-items:baseline;gap:20px}
+  .linkbtn{white-space:nowrap;font-family:var(--sans);font-size:14px;font-weight:600;color:var(--ink-soft);background:none;border:none;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line-strong);transition:color .15s}
+  .linkbtn:hover{color:var(--ink)}
+  .linkbtn:focus-visible{outline:2px solid var(--teal);outline-offset:3px;border-radius:4px}
+  .statusrow{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-top:24px}
+  .statusrow .status{margin-top:0}
+  .check{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--ink);cursor:pointer;margin:0 0 24px;width:fit-content}
+  .check input{width:18px;height:18px;margin:0;accent-color:var(--navy);cursor:pointer}
+  .check small{color:var(--ink-soft);font-size:14px}
+  .field.off{opacity:.45}
+  .field.off input{pointer-events:none}
+  .shrink{margin-bottom:24px}
+  .shrink[hidden]{display:none}
+  .go.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line-strong)}
+  .go.ghost:hover:not(:disabled){background:var(--surface-2)}
+  .acts{display:flex;gap:12px;flex-wrap:wrap;flex:0 0 auto}
+  .dlrow{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:16px}
+  .dlrow[hidden],.go[hidden]{display:none}
+  .namehint{font-size:13px;color:var(--ink-soft);margin:0}
+  .namehint[hidden]{display:none}
   @media (max-width:640px){
     body{padding:56px 0 80px}
     .wrap{padding:0 20px}
@@ -172,16 +192,19 @@
     <input type="file" id="picker" accept="application/pdf,.pdf" multiple hidden>
   </div>
   <section id="listsec" class="hide-sec">
-    <div class="listhead"><h3 id="listtitle">Files to merge</h3><span class="count" id="count"></span></div>
+    <div class="listhead"><h3 id="listtitle">Files to merge</h3><span class="heads"><span class="count" id="count"></span><button class="linkbtn" id="reset" type="button">Start over</button></span></div>
     <p class="hint" id="reorder">Drag rows or use the arrows to reorder.</p>
     <ul id="list"></ul>
     <div class="panel" id="panel-combine">
+      <label class="check"><input type="checkbox" id="shrinkon"> Make it smaller too</label>
+      <div id="combine-slot"></div>
       <div class="bar">
         <div class="fname"><label for="outname">Output file name</label><div class="field"><input type="text" id="outname" value="combined" spellcheck="false"><span class="ext">.pdf</span></div></div>
         <button class="go" id="mergebtn"><span class="spin" aria-hidden="true"></span><span class="label-go">Merge &amp; download</span></button>
       </div>
     </div>
     <div class="panel hide-sec" id="panel-compress">
+      <div class="shrink" id="shrink">
       <div class="methods" role="group" aria-label="Compression method">
         <button class="method" data-method="keep" aria-pressed="true"><strong>Keep text</strong><small>Text stays selectable</small></button>
         <button class="method" data-method="flatten" aria-pressed="false"><strong>Flatten</strong><small>Smaller, text becomes an image</small></button>
@@ -193,12 +216,21 @@
         <button class="level" data-level="custom" aria-pressed="false"><div class="lv-name">Custom</div><div class="lv-desc" data-keep="Set a target size. Some files won't reach it." data-flatten="Set a target size.">Set a target size. Some files won't reach it.</div></button>
       </div>
       <div class="custombox" id="custombox"><label for="target">Target size</label><div class="row"><input type="number" id="target" min="0.1" step="0.1" value="5"><span class="unit">MB</span></div></div>
+      </div>
+      <label class="check"><input type="checkbox" id="keepnames" checked><span>Keep original file names <small>(with -compressed added)</small></span></label>
       <div class="bar">
-        <div class="fname"><label for="coutname">Output file name</label><div class="field"><input type="text" id="coutname" value="compressed" spellcheck="false"><span class="ext">.pdf</span></div></div>
-        <button class="go" id="compressbtn"><span class="spin" aria-hidden="true"></span><span class="label-go">Compress &amp; download</span></button>
+        <div class="fname"><label for="coutname">File naming</label><div class="field off" id="cfield"><input type="text" id="coutname" value="compressed" spellcheck="false" tabindex="-1"><span class="ext">.pdf</span></div><p class="namehint" id="namehint" hidden>Several files become compressed-1, compressed-2 and so on.</p></div>
+        <div class="acts">
+          <button class="go" id="compressbtn"><span class="spin" aria-hidden="true"></span><span class="label-go">Compress</span></button>
+          <button class="go ghost" id="dlbtn" type="button" hidden>Download</button>
+        </div>
+      </div>
+      <div class="dlrow" id="dlrow" hidden>
+        <div class="modes" id="dlmode" role="group" aria-label="Download all as"><button type="button" data-mode="zip" aria-selected="true">ZIP</button><button type="button" data-mode="separate" aria-selected="false">Separate</button></div>
+        <p class="namehint" id="dlhint" hidden>Each file downloads on its own. Your browser may ask to allow that.</p>
       </div>
     </div>
-    <div class="status" id="status" role="status" aria-live="polite"></div>
+    <div class="statusrow"><div class="status" id="status" role="status" aria-live="polite"></div><button class="linkbtn" id="again" type="button" hidden>Start over</button></div>
     <p class="community" id="community" hidden></p>
   </section>
   <p class="note">
@@ -216,10 +248,12 @@ const $=id=>document.getElementById(id);
 const dropEl=$('drop'),picker=$('picker'),listEl=$('list'),listSec=$('listsec'),countEl=$('count'),statusEl=$('status'),listTitle=$('listtitle'),reorderEl=$('reorder'),methodNote=$('method-note'),communityEl=$('community');
 const mergeBtn=$('mergebtn'),outName=$('outname');
 const compressBtn=$('compressbtn'),coutName=$('coutname'),customBox=$('custombox'),targetInput=$('target');
+const resetBtn=$('reset'),againBtn=$('again'),shrinkOn=$('shrinkon'),shrinkEl=$('shrink'),combineSlot=$('combine-slot'),keepNames=$('keepnames'),cfield=$('cfield'),nameHint=$('namehint'),dlBtn=$('dlbtn'),dlRow=$('dlrow'),dlHint=$('dlhint');
+let dlmode='zip';
 const panelCombine=$('panel-combine'),panelCompress=$('panel-compress'),tabCombine=$('tab-combine'),tabCompress=$('tab-compress');
 
 function fmtSize(b){ if(b<1024)return b+' B'; if(b<1048576)return (b/1024).toFixed(0)+' KB'; return (b/1048576).toFixed(2)+' MB'; }
-function setStatus(m,k){ statusEl.textContent=m||''; statusEl.className='status'+(k?' '+k:''); communityEl.hidden=true; }
+function setStatus(m,k){ statusEl.textContent=m||''; statusEl.className='status'+(k?' '+k:''); communityEl.hidden=true; againBtn.hidden=true; }
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function countUse(tool,n,before,after){
   TK.report(tool,n,before,after).then(t=>{ TK.showCommunity(communityEl,t,after<before); });
@@ -231,13 +265,26 @@ function compressNote(){
     : 'Every page becomes an image. The file gets smaller, but text can no longer be selected. Long PDFs can be slow.';
 }
 function refreshCopy(){ document.querySelectorAll('.lv-desc').forEach(d=>d.innerHTML=d.getAttribute('data-'+method)); methodNote.textContent=compressNote(); }
-function setMode(m){ mode=m; const c=m==='combine'; tabCombine.setAttribute('aria-selected',c); tabCompress.setAttribute('aria-selected',!c); panelCombine.classList.toggle('hide-sec',!c); panelCompress.classList.toggle('hide-sec',c); reorderEl.hidden=!c; render(); refreshCopy(); setStatus(''); }
+function placeShrink(){ if(mode==='combine'){ combineSlot.appendChild(shrinkEl); shrinkEl.hidden=!shrinkOn.checked; } else { panelCompress.insertBefore(shrinkEl,panelCompress.firstChild); shrinkEl.hidden=false; } }
+function syncNames(){ cfield.classList.toggle('off',keepNames.checked); coutName.tabIndex=keepNames.checked?-1:0; nameHint.hidden=keepNames.checked; }
+function setMode(m){ mode=m; const c=m==='combine'; tabCombine.setAttribute('aria-selected',c); tabCompress.setAttribute('aria-selected',!c); panelCombine.classList.toggle('hide-sec',!c); panelCompress.classList.toggle('hide-sec',c); reorderEl.hidden=!c; placeShrink(); syncNames(); render(); refreshCopy(); setStatus(''); }
+shrinkOn.addEventListener('change',()=>{ placeShrink(); setStatus(''); });
+keepNames.addEventListener('change',syncNames);
+function reset(){
+  files=[]; method='keep'; level='medium';
+  document.querySelectorAll('.method').forEach(x=>x.setAttribute('aria-pressed',x.dataset.method==='keep'));
+  document.querySelectorAll('.level').forEach(x=>x.setAttribute('aria-pressed',x.dataset.level==='medium'));
+  customBox.classList.remove('show'); targetInput.value='5'; outName.value='combined'; coutName.value='compressed'; keepNames.checked=true; shrinkOn.checked=false;
+  dlmode='zip'; dlRow.querySelectorAll('#dlmode button').forEach(x=>x.setAttribute('aria-selected',x.dataset.mode==='zip'));
+  clearResults(); setMode(mode);
+}
+resetBtn.onclick=reset; againBtn.onclick=reset;
 tabCombine.onclick=()=>setMode('combine'); tabCompress.onclick=()=>setMode('compress');
 
 async function addFiles(fl){
   const inc=Array.from(fl).filter(f=>f.type==='application/pdf'||/\.pdf$/i.test(f.name));
   if(!inc.length){ setStatus('Only PDF files work here.','bad'); return; }
-  setStatus('');
+  setStatus(''); clearResults();
   for(const f of inc){
     const e={id:++uid,name:f.name,size:f.size,bytes:null,pageCount:null,error:null}; files.push(e);
     try{ e.bytes=new Uint8Array(await f.arrayBuffer()); e.pageCount=(await PDFDocument.load(e.bytes,{ignoreEncryption:true})).getPageCount(); }
@@ -246,25 +293,44 @@ async function addFiles(fl){
   }
 }
 function move(id,d){ const i=files.findIndex(f=>f.id===id),j=i+d; if(j<0||j>=files.length)return; [files[i],files[j]]=[files[j],files[i]]; render(); }
-function remove(id){ files=files.filter(f=>f.id!==id); render(); if(!files.length)setStatus(''); }
+function remove(id){ files=files.filter(f=>f.id!==id); clearResults(); render(); if(!files.length)setStatus(''); }
+function clearResults(){ files.forEach(f=>{ f.res=null; f.counted=false; }); dlBtn.hidden=true; dlRow.hidden=true; againBtn.hidden=true; }
+function pct(a,b){ return Math.max(0,Math.round((1-a/b)*100)); }
+function rowSub(f){
+  if(f.error) return {t:f.error,err:true};
+  if(f.pageCount===null) return {t:'Reading…'};
+  if(mode==='compress'){
+    if(f.working) return {t:'Compressing…'};
+    const r=f.res;
+    if(r){
+      if(r.error) return {t:r.error,err:true};
+      if(r.same) return {t:fmtSize(f.size)+' · Already as small as it gets'};
+      return {t:fmtSize(f.size)+' → '+fmtSize(r.bytes.length)+' · '+pct(r.bytes.length,f.size)+'% smaller'+(r.miss?' · Above your target':'')};
+    }
+  }
+  return {t:f.pageCount+(f.pageCount===1?' page':' pages')+' · '+fmtSize(f.size)};
+}
 function render(){
   listSec.classList.toggle('hide-sec', files.length===0);
   const tp=files.reduce((s,f)=>s+(f.pageCount||0),0), rd=files.filter(f=>!f.error).length;
   countEl.textContent=files.length+(files.length===1?' file':' files')+(tp?' · '+tp+(tp===1?' page':' pages'):'');
   mergeBtn.disabled=rd<1; compressBtn.disabled=rd<1;
-  listTitle.textContent=(mode==='compress')?(files.length>1?'Files (merged, then compressed)':'File to compress'):'Files to merge';
+  listTitle.textContent=(mode==='compress')?(files.length>1?'Files to compress':'File to compress'):'Files to merge';
   const ro=mode==='combine'; listEl.innerHTML='';
-  files.forEach((f,idx)=>{ const li=document.createElement('li'); li.className='file'; li.draggable=ro; li.dataset.id=f.id;
+  files.forEach((f,idx)=>{ const sub=rowSub(f); const li=document.createElement('li'); li.className='file'; li.draggable=ro; li.dataset.id=f.id;
     li.innerHTML=`<span class="grip ${ro?'':'hide'}" aria-hidden="true" title="Drag to reorder"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></span>
       <span class="seq">${idx+1}</span>
-      <span class="meta"><span class="name" title="${f.name.replace(/"/g,'&quot;')}">${f.name.replace(/</g,'&lt;')}</span><span class="sub2 ${f.error?'err':''}">${f.error?f.error:(f.pageCount===null?'Reading…':f.pageCount+(f.pageCount===1?' page':' pages')+' · '+fmtSize(f.size))}</span></span>
+      <span class="meta"><span class="name" title="${f.name.replace(/"/g,'&quot;')}">${f.name.replace(/</g,'&lt;')}</span><span class="sub2 ${sub.err?'err':''}">${sub.t}</span></span>
       <span class="rowbtns">
+        <button class="iconbtn dl ${(mode==='compress'&&f.res&&f.res.bytes)?'':'hide'}" title="Download" aria-label="Download"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></button>
         <button class="iconbtn up ${ro?'':'hide'}" title="Move up" ${idx===0?'disabled':''} aria-label="Move up"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15l-6-6-6 6"/></svg></button>
         <button class="iconbtn down ${ro?'':'hide'}" title="Move down" ${idx===files.length-1?'disabled':''} aria-label="Move down"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
         <button class="iconbtn del" title="Remove" aria-label="Remove"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button>
       </span>`;
     if(ro){ li.querySelector('.up').onclick=()=>move(f.id,-1); li.querySelector('.down').onclick=()=>move(f.id,1); }
-    li.querySelector('.del').onclick=()=>remove(f.id); listEl.appendChild(li);
+    li.querySelector('.del').onclick=()=>remove(f.id);
+    li.querySelector('.dl').onclick=()=>{ if(!(f.res&&f.res.bytes))return; saveBlob(new Blob([f.res.bytes],{type:'application/pdf'}),resultNames().get(f.id)+'.pdf'); countFiles([f]); };
+    listEl.appendChild(li);
   });
 }
 let dragId=null;
@@ -275,20 +341,57 @@ listEl.addEventListener('drop',e=>{ if(mode!=='combine')return; e.preventDefault
 dropEl.addEventListener('click',()=>picker.click());
 dropEl.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); picker.click(); }});
 picker.addEventListener('change',e=>{ addFiles(e.target.files); picker.value=''; });
-['dragenter','dragover'].forEach(ev=>dropEl.addEventListener(ev,e=>{ e.preventDefault(); dropEl.classList.add('drag'); }));
-['dragleave','drop'].forEach(ev=>dropEl.addEventListener(ev,e=>{ e.preventDefault(); if(ev==='drop'||!dropEl.contains(e.relatedTarget)) dropEl.classList.remove('drag'); }));
-dropEl.addEventListener('drop',e=>{ if(e.dataTransfer.files&&e.dataTransfer.files.length) addFiles(e.dataTransfer.files); });
-document.querySelectorAll('.method').forEach(b=>b.addEventListener('click',()=>{ method=b.dataset.method; document.querySelectorAll('.method').forEach(x=>x.setAttribute('aria-pressed',x===b)); refreshCopy(); setStatus(''); }));
-document.querySelectorAll('.level').forEach(b=>b.addEventListener('click',()=>{ level=b.dataset.level; document.querySelectorAll('.level').forEach(x=>x.setAttribute('aria-pressed',x===b)); customBox.classList.toggle('show',level==='custom'); }));
+let dragDepth=0; const hasFiles=e=>e.dataTransfer&&Array.from(e.dataTransfer.types||[]).includes('Files');
+document.addEventListener('dragenter',e=>{ if(!hasFiles(e))return; e.preventDefault(); dragDepth++; dropEl.classList.add('drag'); });
+document.addEventListener('dragover',e=>{ if(hasFiles(e)) e.preventDefault(); });
+document.addEventListener('dragleave',e=>{ if(!hasFiles(e))return; dragDepth=Math.max(0,dragDepth-1); if(!dragDepth) dropEl.classList.remove('drag'); });
+document.addEventListener('drop',e=>{ if(!hasFiles(e))return; e.preventDefault(); dragDepth=0; dropEl.classList.remove('drag'); if(e.dataTransfer.files&&e.dataTransfer.files.length) addFiles(e.dataTransfer.files); });
+document.querySelectorAll('.method').forEach(b=>b.addEventListener('click',()=>{ method=b.dataset.method; document.querySelectorAll('.method').forEach(x=>x.setAttribute('aria-pressed',x===b)); refreshCopy(); setStatus(''); clearResults(); render(); }));
+document.querySelectorAll('.level').forEach(b=>b.addEventListener('click',()=>{ level=b.dataset.level; document.querySelectorAll('.level').forEach(x=>x.setAttribute('aria-pressed',x===b)); customBox.classList.toggle('show',level==='custom'); clearResults(); render(); }));
+targetInput.addEventListener('input',()=>{ clearResults(); render(); });
 function safeName(v,fb){ return (v||fb).trim().replace(/\.pdf$/i,'').replace(/[\/\\:*?"<>|]/g,'')||fb; }
-function download(bytes,name){ const u=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'})); const a=document.createElement('a'); a.href=u; a.download=name+'.pdf'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),4000); }
+function saveBlob(blob,filename){ const u=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=u; a.download=filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),4000); }
+function download(bytes,name){ saveBlob(new Blob([bytes],{type:'application/pdf'}),name+'.pdf'); }
+// Tiny ZIP writer (stored, no compression: PDFs are already compressed)
+const CRC_T=(()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; t[n]=c>>>0; } return t; })();
+function crc32(b){ let c=0xFFFFFFFF; for(let i=0;i<b.length;i++) c=CRC_T[(c^b[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+function makeZip(items){
+  const enc=new TextEncoder(), parts=[], central=[]; let off=0;
+  const d=new Date(), time=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1), date=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate();
+  for(const it of items){
+    const nm=enc.encode(it.name), crc=crc32(it.bytes), sz=it.bytes.length;
+    const lh=new DataView(new ArrayBuffer(30)); lh.setUint32(0,0x04034b50,true); lh.setUint16(4,20,true); lh.setUint16(6,0x0800,true); lh.setUint16(10,time,true); lh.setUint16(12,date,true); lh.setUint32(14,crc,true); lh.setUint32(18,sz,true); lh.setUint32(22,sz,true); lh.setUint16(26,nm.length,true);
+    parts.push(new Uint8Array(lh.buffer),nm,it.bytes);
+    const ch=new DataView(new ArrayBuffer(46)); ch.setUint32(0,0x02014b50,true); ch.setUint16(4,20,true); ch.setUint16(6,20,true); ch.setUint16(8,0x0800,true); ch.setUint16(12,time,true); ch.setUint16(14,date,true); ch.setUint32(16,crc,true); ch.setUint32(20,sz,true); ch.setUint32(24,sz,true); ch.setUint16(28,nm.length,true); ch.setUint32(42,off,true);
+    central.push(new Uint8Array(ch.buffer),nm); off+=30+nm.length+sz;
+  }
+  const cdSize=central.reduce((n,p)=>n+p.length,0), end=new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true); end.setUint16(8,items.length,true); end.setUint16(10,items.length,true); end.setUint32(12,cdSize,true); end.setUint32(16,off,true);
+  return new Blob([...parts,...central,new Uint8Array(end.buffer)],{type:'application/zip'});
+}
+function resultNames(){
+  const done=files.filter(f=>f.res&&f.res.bytes), m=new Map(), used=new Set(), keep=keepNames.checked, base=safeName(coutName.value,'compressed');
+  done.forEach((f,i)=>{ const n=keep?safeName(f.name,'file')+'-compressed':(done.length>1?base+'-'+(i+1):base); let u=n,k=2; while(used.has(u.toLowerCase())) u=n+'-'+(k++); used.add(u.toLowerCase()); m.set(f.id,u); });
+  return m;
+}
+function countFiles(list){ const fresh=list.filter(f=>f.res&&f.res.bytes&&!f.counted); if(!fresh.length)return; fresh.forEach(f=>f.counted=true); countUse('pdf-compress',fresh.length,fresh.reduce((n,f)=>n+f.size,0),fresh.reduce((n,f)=>n+f.res.bytes.length,0)); }
+function getTarget(){ if(level!=='custom') return null; const t=parseFloat(targetInput.value); return t>0?t*1048576:NaN; }
 
 /* MERGE */
 async function mergeDoc(list){ const out=await PDFDocument.create(); for(const f of list){ const s=await PDFDocument.load(f.bytes,{ignoreEncryption:true}); const pg=await out.copyPages(s,s.getPageIndices()); pg.forEach(p=>out.addPage(p)); } return out; }
 mergeBtn.addEventListener('click',async()=>{
   const u=files.filter(f=>f.bytes&&!f.error); if(!u.length){ setStatus('No readable PDFs to merge.','bad'); return; }
   mergeBtn.classList.add('busy'); mergeBtn.disabled=true; setStatus('Merging '+u.length+' files…');
-  try{ const out=await mergeDoc(u); const b=await out.save(); const n=safeName(outName.value,'combined'); download(b,n); setStatus('Done. '+(u.length>1?u.length+' PDFs, now one':n+'.pdf downloaded')+' ('+fmtSize(b.length)+', '+out.getPageCount()+(out.getPageCount()===1?' page':' pages')+').','ok'); countUse('pdf-merge',u.length,b.length,b.length); }
+  try{
+    const target=shrinkOn.checked?getTarget():null; if(Number.isNaN(target)){ setStatus('Enter a target size in MB.','bad'); return; }
+    const out=await mergeDoc(u); let b=await out.save(); const merged=b.length, pg=out.getPageCount(); const n=safeName(outName.value,'combined'); let shrunk=false;
+    if(shrinkOn.checked){ const r=await compressBytes(b,setStatus,target); if(r.bytes.length<merged){ b=r.bytes; shrunk=true; } }
+    download(b,n);
+    const head=(u.length>1?u.length+' PDFs, now one':n+'.pdf downloaded')+' ('+fmtSize(b.length)+', '+pg+(pg===1?' page':' pages')+')';
+    if(shrinkOn.checked&&!shrunk) setStatus('Done. '+head+'. It could not get any smaller, so it is the plain merge.','warn');
+    else setStatus('Done. '+head+(shrunk?', '+pct(b.length,merged)+'% smaller than the plain merge.':'.'),'ok');
+    if(shrinkOn.checked) countUse('pdf-compress',u.length,merged,b.length); else countUse('pdf-merge',u.length,b.length,b.length);
+    againBtn.hidden=false; }
   catch(err){ setStatus('Merge failed: '+(err&&err.message?err.message:'unknown error'),'bad'); }
   finally{ mergeBtn.classList.remove('busy'); mergeBtn.disabled=false; }
 });
@@ -392,72 +495,95 @@ async function flatten(srcBytes,dpi,q,onP){
 }
 const flattenStrength=s=>({dpi:Math.round(72+148*s),quality:+(0.40+0.50*s).toFixed(3)});
 
-/* ===== compress button ===== */
-compressBtn.addEventListener('click',async()=>{
-  const u=files.filter(f=>f.bytes&&!f.error); if(!u.length){ setStatus('No readable PDFs to compress.','bad'); return; }
-  compressBtn.classList.add('busy'); compressBtn.disabled=true; const name=safeName(coutName.value,'compressed');
-  try{
-    let srcBytes;
-    if(u.length>1){ setStatus('Merging '+u.length+' files…'); await sleep(10); srcBytes=await (await mergeDoc(u)).save(); } else srcBytes=u[0].bytes;
-    const baseline=srcBytes.length;
-    const deliver=(b,n)=>{ download(b,n); countUse('pdf-compress',u.length,baseline,b.length); };
-    let outBytes;
-
-    if(method==='keep'){
-      setStatus('Reading images…'); await sleep(10);
-      const doc=await PDFDocument.load(srcBytes,{ignoreEncryption:true});
-      const imgs=await collectImages(doc,(i,n)=>setStatus('Reading image '+i+' of '+n+'…'));
-
-      if(level==='high'||level==='medium'){
-        const p=level==='high'?{maxDim:1400,quality:0.5}:{maxDim:2400,quality:0.72};
-        if(imgs.length){ setStatus('Compressing '+imgs.length+' images…'); await sleep(10); await applyImages(doc,imgs,p.maxDim,p.quality,(i,n)=>setStatus('Compressing image '+i+' of '+n+'…')); }
-        setStatus('Repacking the file…'); await sleep(10);
-        await reDeflateAll(doc,(i,n)=>setStatus('Repacking part '+i+' of '+n+'…'));
-        setStatus('Saving…'); await sleep(10);
-        outBytes=await doc.save({useObjectStreams:true});
-      } else {
-        const tMB=parseFloat(targetInput.value); if(!(tMB>0)){ setStatus('Enter a target size in MB.','bad'); return; }
-        const target=tMB*1048576;
-        // lossless re-pack first so the floor is as low as possible
-        setStatus('Repacking the file…'); await sleep(10);
-        await reDeflateAll(doc,(i,n)=>setStatus('Repacking part '+i+' of '+n+'…'));
-        setStatus('Checking how small it can go…'); await sleep(10);
-        const optBytes=await doc.save({useObjectStreams:true}); const optBaseline=optBytes.length;
-        const imgSum=imgs.reduce((s,im)=>s+im.origLen,0); const overhead=optBaseline-imgSum;
-        if(!imgs.length || overhead>=target){
-          outBytes=optBytes;
-          if(outBytes.length>target){ deliver(outBytes,name); setStatus("Keep text can't get this file down to "+tMB+' MB. The smallest it goes is '+fmtSize(outBytes.length)+", and that's what you got. Flatten can go lower.",'warn'); return; }
-        } else {
-          let lo=0,hi=1,pick=null;
-          for(let k=0;k<7;k++){ const s=(lo+hi)/2; const p=keepStrength(s); setStatus('Getting close to your target ('+(k+1)+'/7)…'); await sleep(0); const pred=overhead+await predictImages(imgs,p.maxDim,p.quality); if(pred<=target){pick=p;lo=s;}else hi=s; }
-          const chosen=pick||keepStrength(0);
-          setStatus('Compressing '+imgs.length+' images…'); await sleep(10);
-          await applyImages(doc,imgs,chosen.maxDim,chosen.quality,(i,n)=>setStatus('Compressing image '+i+' of '+n+'…'));
-          setStatus('Saving…'); await sleep(10);
-          outBytes=await doc.save({useObjectStreams:true});
-          if(!pick){ deliver(outBytes,name); setStatus('Closest Keep text gets is '+fmtSize(outBytes.length)+', above '+tMB+' MB. Downloaded anyway. Flatten can go lower.','warn'); return; }
-        }
-      }
+/* ===== compress one PDF ===== */
+// Returns {bytes, miss}. `miss` is true when a custom target size could not be reached.
+async function compressBytes(srcBytes,st,target){
+  let out, miss=false;
+  if(method==='keep'){
+    st('Reading images…'); await sleep(10);
+    const doc=await PDFDocument.load(srcBytes,{ignoreEncryption:true});
+    const imgs=await collectImages(doc,(i,n)=>st('Reading image '+i+' of '+n+'…'));
+    if(level==='high'||level==='medium'){
+      const p=level==='high'?{maxDim:1400,quality:0.5}:{maxDim:2400,quality:0.72};
+      if(imgs.length){ st('Compressing '+imgs.length+' images…'); await sleep(10); await applyImages(doc,imgs,p.maxDim,p.quality,(i,n)=>st('Compressing image '+i+' of '+n+'…')); }
+      st('Repacking the file…'); await sleep(10);
+      await reDeflateAll(doc,(i,n)=>st('Repacking part '+i+' of '+n+'…'));
+      st('Saving…'); await sleep(10);
+      out=await doc.save({useObjectStreams:true});
     } else {
-      if(level==='high'||level==='medium'){
-        const p=level==='high'?{dpi:110,quality:0.6}:{dpi:150,quality:0.78};
-        setStatus('Flattening pages…'); await sleep(10);
-        outBytes=await flatten(srcBytes,p.dpi,p.quality,(pg,n,t,tn)=>setStatus('Rendering page '+pg+'/'+n+(tn>1?' (tile '+t+'/'+tn+')':'')+'…'));
-      } else {
-        const tMB=parseFloat(targetInput.value); if(!(tMB>0)){ setStatus('Enter a target size in MB.','bad'); return; } const target=tMB*1048576;
-        let lo=0,hi=1,best=null,under=null;
-        for(let k=0;k<5;k++){ const s=(lo+hi)/2; const p=flattenStrength(s); const bytes=await flatten(srcBytes,p.dpi,p.quality,(pg,n,t,tn)=>setStatus('Pass '+(k+1)+'/5: page '+pg+'/'+n+(tn>1?' tile '+t+'/'+tn:'')+'…')); if(!best||bytes.length<best.length)best=bytes; if(bytes.length<=target){under=bytes;lo=s;}else hi=s; }
-        outBytes=under||best;
-        if(!under){ deliver(outBytes,name); setStatus('Smallest it gets is '+fmtSize(outBytes.length)+', just above '+tMB+' MB. Downloaded anyway.','warn'); return; }
+      // lossless re-pack first so the floor is as low as possible
+      st('Repacking the file…'); await sleep(10);
+      await reDeflateAll(doc,(i,n)=>st('Repacking part '+i+' of '+n+'…'));
+      st('Checking how small it can go…'); await sleep(10);
+      const optBytes=await doc.save({useObjectStreams:true});
+      const imgSum=imgs.reduce((n,im)=>n+im.origLen,0), overhead=optBytes.length-imgSum;
+      if(!imgs.length || overhead>=target){ out=optBytes; if(out.length>target) miss=true; }
+      else {
+        let lo=0,hi=1,pick=null;
+        for(let k=0;k<7;k++){ const m=(lo+hi)/2, p=keepStrength(m); st('Getting close to your target ('+(k+1)+'/7)…'); await sleep(0); const pred=overhead+await predictImages(imgs,p.maxDim,p.quality); if(pred<=target){pick=p;lo=m;}else hi=m; }
+        const chosen=pick||keepStrength(0);
+        st('Compressing '+imgs.length+' images…'); await sleep(10);
+        await applyImages(doc,imgs,chosen.maxDim,chosen.quality,(i,n)=>st('Compressing image '+i+' of '+n+'…'));
+        st('Saving…'); await sleep(10);
+        out=await doc.save({useObjectStreams:true});
+        if(!pick) miss=true;
       }
     }
+  } else {
+    if(level==='high'||level==='medium'){
+      const p=level==='high'?{dpi:110,quality:0.6}:{dpi:150,quality:0.78};
+      st('Flattening pages…'); await sleep(10);
+      out=await flatten(srcBytes,p.dpi,p.quality,(pg,n,t,tn)=>st('Rendering page '+pg+'/'+n+(tn>1?' (tile '+t+'/'+tn+')':'')+'…'));
+    } else {
+      let lo=0,hi=1,best=null,under=null;
+      for(let k=0;k<5;k++){ const m=(lo+hi)/2, p=flattenStrength(m); const bytes=await flatten(srcBytes,p.dpi,p.quality,(pg,n,t,tn)=>st('Pass '+(k+1)+'/5: page '+pg+'/'+n+(tn>1?' tile '+t+'/'+tn:'')+'…')); if(!best||bytes.length<best.length)best=bytes; if(bytes.length<=target){under=bytes;lo=m;}else hi=m; }
+      out=under||best; if(!under) miss=true;
+    }
+  }
+  return {bytes:out,miss};
+}
 
-    if(outBytes.length>=baseline){ deliver(outBytes,name); setStatus('The result ('+fmtSize(outBytes.length)+") isn't smaller than the original ("+fmtSize(baseline)+'). Downloaded anyway. Try the other method or a stronger level.','warn'); return; }
-    deliver(outBytes,name);
-    const pct=Math.round((1-outBytes.length/baseline)*100);
-    setStatus('Done. Saved '+fmtSize(baseline-outBytes.length)+', '+pct+'% smaller. Now '+fmtSize(outBytes.length)+(method==='keep'?'. Text and layout kept.':'. Pages are now images.'),'ok');
+/* ===== compress button: every file on its own ===== */
+compressBtn.addEventListener('click',async()=>{
+  const u=files.filter(f=>f.bytes&&!f.error); if(!u.length){ setStatus('No readable PDFs to compress.','bad'); return; }
+  const target=getTarget(); if(Number.isNaN(target)){ setStatus('Enter a target size in MB.','bad'); return; }
+  compressBtn.classList.add('busy'); compressBtn.disabled=true; setStatus(''); clearResults();
+  let miss=0, same=0, fail=0;
+  try{
+    for(let i=0;i<u.length;i++){
+      const f=u[i], pre=u.length>1?'File '+(i+1)+' of '+u.length+'. ':'';
+      f.working=true; render();
+      try{
+        const r=await compressBytes(f.bytes,m=>setStatus(pre+m),target);
+        if(r.bytes.length>=f.size){ f.res={bytes:f.bytes,same:true}; same++; }
+        else { f.res={bytes:r.bytes,miss:r.miss}; if(r.miss) miss++; }
+      }catch(err){ f.res={error:'Could not compress this file'}; fail++; }
+      f.working=false; render();
+    }
+    const done=u.filter(f=>f.res&&f.res.bytes);
+    if(!done.length){ setStatus('None of these files could be compressed.','bad'); return; }
+    dlBtn.textContent=done.length>1?'Download all':'Download'; dlBtn.hidden=false; dlRow.hidden=done.length<2; dlHint.hidden=!(done.length>1&&dlmode==='separate');
+    const before=done.reduce((n,f)=>n+f.size,0), after=done.reduce((n,f)=>n+f.res.bytes.length,0);
+    if(same===done.length){ setStatus((done.length>1?'These files were':'This file was')+" already as small as it gets. Try the other method or a stronger level.",'warn'); againBtn.hidden=false; return; }
+    let msg='Done. '+(done.length>1?done.length+' files, ':'')+fmtSize(before)+' → '+fmtSize(after)+', '+pct(after,before)+'% smaller.';
+    if(same) msg+=' '+same+(same===1?' file was':' files were')+' already as small as it gets.';
+    if(miss) msg+=' '+miss+(miss===1?' file':' files')+" couldn't reach your target"+(method==='keep'?'. Flatten can go lower.':'.');
+    if(fail) msg+=' '+fail+(fail===1?' file':' files')+" couldn't be compressed.";
+    if(method==='flatten') msg+=' Pages are now images.';
+    setStatus(msg,(miss||fail)?'warn':'ok'); againBtn.hidden=false;
   }catch(err){ setStatus('Compress failed: '+(err&&err.message?err.message:'unknown error'),'bad'); }
-  finally{ compressBtn.classList.remove('busy'); compressBtn.disabled=false; }
+  finally{ u.forEach(f=>{ f.working=false; }); render(); compressBtn.classList.remove('busy'); compressBtn.disabled=false; }
+});
+dlRow.querySelectorAll('#dlmode button').forEach(b=>b.addEventListener('click',()=>{ dlmode=b.dataset.mode; dlRow.querySelectorAll('#dlmode button').forEach(x=>x.setAttribute('aria-selected',x===b)); dlHint.hidden=dlmode!=='separate'; }));
+dlBtn.addEventListener('click',async()=>{
+  const done=files.filter(f=>f.res&&f.res.bytes); if(!done.length) return; const names=resultNames();
+  if(done.length===1){ saveBlob(new Blob([done[0].res.bytes],{type:'application/pdf'}),names.get(done[0].id)+'.pdf'); countFiles(done); return; }
+  if(dlmode==='separate'){
+    dlBtn.disabled=true; const old=dlBtn.textContent;
+    for(let i=0;i<done.length;i++){ dlBtn.textContent='Downloading '+(i+1)+'/'+done.length+'…'; saveBlob(new Blob([done[i].res.bytes],{type:'application/pdf'}),names.get(done[i].id)+'.pdf'); await sleep(300); }
+    countFiles(done); dlBtn.textContent=old; dlBtn.disabled=false; return;
+  }
+  saveBlob(makeZip(done.map(f=>({name:names.get(f.id)+'.pdf',bytes:f.res.bytes}))),safeName(coutName.value,'compressed')+'.zip'); countFiles(done);
 });
 setMode('combine');
 </script>
