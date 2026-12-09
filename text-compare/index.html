@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="../assets/theme.js"></script>
+<title>Text Comparison</title>
+<meta name="description" content="See what changed between two texts. Free, and everything runs in your browser.">
+<link rel="icon" type="image/svg+xml" href="../assets/text-compare.svg">
+<link rel="stylesheet" href="../assets/tk.css">
+<style>
+  :root{--add-bg:#e2f5e7;--add-text:#0f4a22;--del-bg:#fde7e7;--del-text:#7a1212;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace}
+  :root[data-theme="dark"]{--add-bg:#0f2f1a;--add-text:#a8f0bf;--del-bg:#3a1414;--del-text:#ffb4b4}
+  @media (prefers-color-scheme:dark){:root:not([data-theme]){--add-bg:#0f2f1a;--add-text:#a8f0bf;--del-bg:#3a1414;--del-text:#ffb4b4}}
+
+  textarea.src{min-height:240px;font-family:var(--mono);font-size:14px;line-height:24px}
+  .side-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:8px}
+  .side-head label{margin:0}
+  .opts{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-end}
+  .opts > div{display:flex;flex-direction:column}
+
+  .out{display:flex;flex-direction:column;gap:16px}
+  .bar{display:flex;flex-wrap:wrap;align-items:center;gap:16px}
+  .bar .grow{flex:1 1 240px;min-width:0}
+  .summary{font-size:18px;font-weight:600;line-height:24px;margin:0}
+  .pos{font-size:14px;line-height:24px;color:var(--text-soft);margin:0;min-height:24px}
+
+  .diff{border:1px solid var(--edge);border-radius:12px;overflow:auto;max-height:70vh;background:var(--surface)}
+  .ln{display:grid;grid-template-columns:48px 48px 24px minmax(0,1fr);font-family:var(--mono);font-size:14px;line-height:24px}
+  .ln > *{padding:0 8px}
+  .no{color:var(--text-soft);text-align:right;user-select:none}
+  .sym{text-align:center;font-weight:700}
+  .tx{white-space:pre-wrap;overflow-wrap:anywhere}
+  .ln.add{background:var(--add-bg);color:var(--add-text)}
+  .ln.del{background:var(--del-bg);color:var(--del-text)}
+  .ln.del .tx{text-decoration:line-through;text-decoration-thickness:1px}
+  .sbs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .sbs .cell{display:grid;grid-template-columns:48px 24px minmax(0,1fr);font-family:var(--mono);font-size:14px;line-height:24px;border-top:0}
+  .sbs .cell > *{padding:0 8px}
+  .sbs .cell.add{background:var(--add-bg);color:var(--add-text)}
+  .sbs .cell.del{background:var(--del-bg);color:var(--del-text)}
+  .sbs .cell.del .tx{text-decoration:line-through;text-decoration-thickness:1px}
+  .sbs .cell.none{background:repeating-linear-gradient(45deg,transparent 0 6px,var(--line) 6px 7px)}
+  .sbs .cell:nth-child(odd){border-right:1px solid var(--line)}
+  .sbs-head{position:sticky;top:0;background:var(--card);font-size:14px;font-weight:700;line-height:32px;padding:0 16px;border-bottom:1px solid var(--line);z-index:1}
+  .fold{display:block;width:100%;min-height:44px;font:inherit;font-size:14px;color:var(--text-soft);background:var(--card);border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);cursor:pointer}
+  .fold:hover{color:var(--text)}
+  .flow{padding:16px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;line-height:32px}
+  .flow ins{background:var(--add-bg);color:var(--add-text);text-decoration:underline;text-underline-offset:4px;font-weight:600;border-radius:4px;padding:0 2px}
+  .flow del{background:var(--del-bg);color:var(--del-text);text-decoration:line-through;font-weight:600;border-radius:4px;padding:0 2px}
+  .wordcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .wordcols > div:first-child{border-right:1px solid var(--line)}
+  .current{outline:3px solid var(--text);outline-offset:-3px}
+  [data-change]:focus{outline:3px solid var(--text);outline-offset:-3px}
+  @media (max-width:640px){
+    .sbs,.wordcols{grid-template-columns:1fr}
+    .wordcols > div:first-child,.sbs .cell:nth-child(odd){border-right:0}
+    .ln{grid-template-columns:40px 40px 24px minmax(0,1fr)}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="hub" href="../"><span>&larr;</span>TrivialKits</a>
+  <img class="tool-icon" src="../assets/text-compare.svg" alt="" width="56" height="56">
+  <h1>Text Comparison</h1>
+  <p class="sub">See what changed between two texts. Nothing is uploaded.</p>
+
+  <main class="stack">
+    <div class="cols">
+      <div>
+        <div class="side-head">
+          <label for="a">Original</label>
+          <span class="row" style="gap:8px">
+            <label class="btn ghost small file" for="fa">Open a text file<input type="file" id="fa" accept=".txt,.md,.csv,.json,.log,.xml,.html,.css,.js,.yml,.yaml,text/*"></label>
+          </span>
+        </div>
+        <textarea class="src" id="a" spellcheck="false" placeholder="Paste the first text here"></textarea>
+      </div>
+      <div>
+        <div class="side-head">
+          <label for="b">Changed</label>
+          <span class="row" style="gap:8px">
+            <label class="btn ghost small file" for="fb">Open a text file<input type="file" id="fb" accept=".txt,.md,.csv,.json,.log,.xml,.html,.css,.js,.yml,.yaml,text/*"></label>
+          </span>
+        </div>
+        <textarea class="src" id="b" spellcheck="false" placeholder="Paste the second text here"></textarea>
+      </div>
+    </div>
+
+    <div class="opts">
+      <div>
+        <span class="label" id="mode-label">Compare by</span>
+        <div class="seg" role="group" aria-labelledby="mode-label" id="mode">
+          <button type="button" data-v="line" aria-pressed="true">Line</button>
+          <button type="button" data-v="word" aria-pressed="false">Word</button>
+        </div>
+      </div>
+      <div>
+        <span class="label" id="view-label">View</span>
+        <div class="seg" role="group" aria-labelledby="view-label" id="view">
+          <button type="button" data-v="side" aria-pressed="true">Side by side</button>
+          <button type="button" data-v="inline" aria-pressed="false">Inline</button>
+        </div>
+      </div>
+    </div>
+
+    <details class="more">
+      <summary>More options</summary>
+      <div class="inner">
+        <label class="check" for="ws"><input type="checkbox" id="ws"> Ignore spaces and tabs</label>
+        <label class="check" for="ic"><input type="checkbox" id="ic"> Ignore upper and lower case</label>
+      </div>
+    </details>
+
+    <div class="row">
+      <button class="btn" id="go" type="button">Compare</button>
+      <button class="btn ghost" id="cancel" type="button" hidden>Cancel</button>
+    </div>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+
+    <section class="out" id="out" aria-label="Result" hidden>
+      <div class="bar">
+        <div class="grow">
+          <p class="summary" id="summary"></p>
+          <p class="pos" id="pos" role="status" aria-live="polite"></p>
+        </div>
+        <button class="btn ghost small" id="prev" type="button">Previous change</button>
+        <button class="btn ghost small" id="next" type="button">Next change</button>
+        <button class="btn small" id="copy" type="button">Copy report</button>
+      </div>
+      <div class="diff" id="diff" tabindex="-1"></div>
+    </section>
+  </main>
+
+  <p class="note">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto;margin-top:4px"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+    <span>Your text stays on this device. Changes are marked with + and &minus; as well as color.<span data-counting hidden> We only count how many times it is used.</span></span>
+  </p>
+</div>
+
+<script src="../assets/vendor/diff.min.js"></script>
+<script src="compare.js"></script>
+<script src="../assets/counter.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var MAX_BYTES = 5 * 1024 * 1024, CONTEXT = 3, FOLD_OVER = 8;
+  var state = { mode: 'line', view: 'side', result: null, cur: -1, nodes: [], runId: 0, worker: null };
+
+  // ---------- reading input ----------
+  function readFile(input, target) {
+    var f = input.files && input.files[0]; input.value = '';
+    if (!f) return;
+    if (f.size > MAX_BYTES) { $('status').textContent = f.name + ' is larger than 5 MB. Try a smaller file.'; return; }
+    f.text().then(function (t) {
+      if (t.indexOf('\u0000') >= 0) { $('status').textContent = f.name + ' does not look like a plain text file.'; return; }
+      target.value = t.replace(/^﻿/, '');
+      $('status').textContent = 'Loaded ' + f.name + '.';
+      if (state.result) run();
+    }, function () { $('status').textContent = 'Could not read ' + f.name + '.'; });
+  }
+  $('fa').addEventListener('change', function () { readFile(this, $('a')); });
+  $('fb').addEventListener('change', function () { readFile(this, $('b')); });
+
+  // ---------- running the comparison ----------
+  function opts() { return { mode: state.mode, ignoreWhitespace: $('ws').checked, ignoreCase: $('ic').checked }; }
+
+  function busy(on) {
+    $('go').disabled = on; $('cancel').hidden = !on;
+    $('go').textContent = on ? 'Comparing…' : 'Compare';
+  }
+
+  function stopWorker() { if (state.worker) { state.worker.terminate(); state.worker = null; } }
+
+  function done(result, id) {
+    if (id !== state.runId) return;
+    stopWorker(); busy(false);
+    if (!result) {
+      state.result = null; $('out').hidden = true;
+      $('status').textContent = 'These texts are too different to compare quickly. Try comparing by line, or compare smaller parts.';
+      return;
+    }
+    $('status').textContent = '';
+    state.result = result; show();
+  }
+
+  function run() {
+    var a = $('a').value, b = $('b').value;
+    if (!a && !b) { state.result = null; $('out').hidden = true; $('status').textContent = 'Add some text to at least one side first.'; return; }
+    var id = ++state.runId; busy(true); $('status').textContent = 'Comparing…';
+    stopWorker();
+    var o = opts();
+    var fallback = function () { setTimeout(function () { done(TextCompare.compare(Diff, a, b, o), id); }, 30); };
+    try {
+      state.worker = new Worker('worker.js');
+      state.worker.onmessage = function (e) { done(e.data.error ? null : e.data.result, id); };
+      state.worker.onerror = function () { stopWorker(); fallback(); };
+      state.worker.postMessage({ id: id, a: a, b: b, opts: o });
+    } catch (e) { fallback(); }
+  }
+
+  $('go').addEventListener('click', run);
+  $('cancel').addEventListener('click', function () {
+    state.runId++; stopWorker(); busy(false); $('status').textContent = 'Stopped.';
+  });
+
+  // ---------- drawing the result ----------
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
+  function sr(text) { return el('span', 'sr-only', text); }
+  var marked = {};          // change index -> already given an anchor
+
+  function anchor(node, change) {
+    if (change === undefined || marked[change]) return;
+    marked[change] = true; node.setAttribute('data-change', change); node.tabIndex = -1;
+  }
+
+  function lineCell(kind, no, text, wide) {
+    var c = el('div', 'cell ' + kind);
+    c.appendChild(el('span', 'no', no === null ? '' : String(no)));
+    var s = el('span', 'sym'); s.setAttribute('aria-hidden', 'true'); s.textContent = kind === 'add' ? '+' : kind === 'del' ? '−' : ''; c.appendChild(s);
+    var t = el('span', 'tx'); if (kind !== 'same') t.appendChild(sr(kind === 'add' ? 'Added: ' : 'Removed: ')); t.appendChild(document.createTextNode(text)); c.appendChild(t);
+    return c;
+  }
+
+  // Folds long runs of unchanged rows. items: rows; isSame(row); build(row) -> node
+  function withFolds(rows, isSame, build, parent) {
+    var i = 0;
+    while (i < rows.length) {
+      if (!isSame(rows[i])) { parent.appendChild(build(rows[i])); i++; continue; }
+      var j = i; while (j < rows.length && isSame(rows[j])) j++;
+      var len = j - i, first = i === 0, last = j === rows.length;
+      if (len <= FOLD_OVER) { for (var k = i; k < j; k++) parent.appendChild(build(rows[k])); }
+      else {
+        var head = first ? 0 : CONTEXT, tail = last ? 0 : CONTEXT, hidden = len - head - tail;
+        for (var h = i; h < i + head; h++) parent.appendChild(build(rows[h]));
+        var btn = el('button', 'fold', 'Show ' + hidden + ' unchanged line' + (hidden === 1 ? '' : 's')); btn.type = 'button';
+        (function (from, to, button) {
+          button.addEventListener('click', function () {
+            var frag = document.createDocumentFragment();
+            for (var m = from; m < to; m++) frag.appendChild(build(rows[m]));
+            button.replaceWith(frag);
+            $('pos').textContent = 'Showed unchanged lines.';
+          });
+        })(i + head, j - tail, btn);
+        parent.appendChild(btn);
+        for (var t = j - tail; t < j; t++) parent.appendChild(build(rows[t]));
+      }
+      i = j;
+    }
+  }
+
+  function drawLines(parts, view, box) {
+    if (view === 'inline') {
+      withFolds(TextCompare.lineRows(parts), function (r) { return r.kind === 'same'; }, function (r) {
+        var d = el('div', 'ln ' + r.kind);
+        d.appendChild(el('span', 'no', r.oldNo === null ? '' : String(r.oldNo)));
+        d.appendChild(el('span', 'no', r.newNo === null ? '' : String(r.newNo)));
+        var s = el('span', 'sym'); s.setAttribute('aria-hidden', 'true'); s.textContent = r.kind === 'add' ? '+' : r.kind === 'del' ? '−' : ''; d.appendChild(s);
+        var t = el('span', 'tx'); if (r.kind !== 'same') t.appendChild(sr(r.kind === 'add' ? 'Added: ' : 'Removed: ')); t.appendChild(document.createTextNode(r.text)); d.appendChild(t);
+        anchor(d, r.change);
+        return d;
+      }, box);
+      return;
+    }
+    var head = el('div', 'sbs'); head.appendChild(el('div', 'sbs-head', 'Original')); head.appendChild(el('div', 'sbs-head', 'Changed')); box.appendChild(head);
+    var wrap = el('div', 'sbs'); box.appendChild(wrap);
+    withFolds(TextCompare.sideRows(parts), function (r) { return r.left && r.right && r.left.kind === 'same'; }, function (r) {
+      var frag = document.createDocumentFragment();
+      var l = r.left ? lineCell(r.left.kind, r.left.no, r.left.text) : el('div', 'cell none');
+      var rr = r.right ? lineCell(r.right.kind, r.right.no, r.right.text) : el('div', 'cell none');
+      anchor(r.left ? l : rr, r.change);
+      frag.appendChild(l); frag.appendChild(rr);
+      return frag;
+    }, wrap);
+  }
+
+  function flow(parts, keep, tag) {
+    var f = el('div', 'flow');
+    parts.forEach(function (p) {
+      if (p.type === 'same') { f.appendChild(document.createTextNode(p.value)); return; }
+      if (p.type !== keep) return;
+      var n = el(p.type === 'add' ? 'ins' : 'del');
+      n.appendChild(sr(p.type === 'add' ? '[added: ' : '[removed: ')); n.appendChild(document.createTextNode(p.value)); n.appendChild(sr(']'));
+      anchor(n, p.change);
+      f.appendChild(n);
+    });
+    return f;
+  }
+
+  function drawWords(parts, view, box) {
+    if (view === 'inline') {
+      var f = el('div', 'flow');
+      parts.forEach(function (p) {
+        if (p.type === 'same') { f.appendChild(document.createTextNode(p.value)); return; }
+        var n = el(p.type === 'add' ? 'ins' : 'del');
+        n.appendChild(sr(p.type === 'add' ? '[added: ' : '[removed: ')); n.appendChild(document.createTextNode(p.value)); n.appendChild(sr(']'));
+        anchor(n, p.change); f.appendChild(n);
+      });
+      box.appendChild(f); return;
+    }
+    var cols = el('div', 'wordcols');
+    var l = el('div'); l.appendChild(el('div', 'sbs-head', 'Original')); l.appendChild(flow(parts, 'del'));
+    var r = el('div'); r.appendChild(el('div', 'sbs-head', 'Changed')); r.appendChild(flow(parts, 'add'));
+    cols.appendChild(l); cols.appendChild(r); box.appendChild(cols);
+  }
+
+  function show() {
+    var res = state.result; if (!res) return;
+    var box = $('diff'); box.textContent = ''; marked = {};
+    var narrow = window.matchMedia('(max-width:640px)').matches;   // side by side needs width; phones get the inline view
+    (state.mode === 'line' ? drawLines : drawWords)(res.parts, narrow ? 'inline' : state.view, box);
+    $('summary').textContent = res.summary;
+    $('out').hidden = false;
+    // one anchor per change, in order
+    state.nodes = [].slice.call(box.querySelectorAll('[data-change]')).sort(function (x, y) { return x.getAttribute('data-change') - y.getAttribute('data-change'); });
+    state.cur = -1;
+    $('pos').textContent = res.counts.total ? 'Use Next change to step through.' : '';
+    $('prev').disabled = $('next').disabled = !state.nodes.length;
+    $('copy').disabled = false;
+  }
+
+  function go(delta) {
+    if (!state.nodes.length) return;
+    if (state.cur >= 0) state.nodes[state.cur].classList.remove('current');
+    state.cur = (state.cur + delta + state.nodes.length) % state.nodes.length;
+    var n = state.nodes[state.cur]; n.classList.add('current');
+    n.scrollIntoView({ block: 'center' }); n.focus({ preventScroll: true });
+    $('pos').textContent = 'Change ' + (state.cur + 1) + ' of ' + state.nodes.length;
+  }
+  $('next').addEventListener('click', function () { go(1); });
+  $('prev').addEventListener('click', function () { if (state.cur < 0) state.cur = 0; go(-1); });
+
+  // ---------- controls ----------
+  window.matchMedia('(max-width:640px)').addEventListener('change', function () { if (state.result) show(); });
+  function seg(id, key, rerun) {
+    $(id).addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      state[key] = b.getAttribute('data-v');
+      [].forEach.call($(id).children, function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      if (!state.result) return;
+      rerun ? run() : show();
+    });
+  }
+  seg('mode', 'mode', true); seg('view', 'view', false);
+  ['ws', 'ic'].forEach(function (id) { $(id).addEventListener('change', function () { if (state.result) run(); }); });
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
+    return new Promise(function (ok, fail) {
+      var ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;opacity:0';
+      document.body.appendChild(ta); ta.select(); var okc = false; try { okc = document.execCommand('copy'); } catch (e) {} ta.remove(); okc ? ok() : fail();
+    });
+  }
+  $('copy').addEventListener('click', function () {
+    if (!state.result) return;
+    copyText(state.result.report).then(function () {
+      $('status').textContent = 'Copied the report.';
+      if (window.TK) TK.task('text-compare');
+    }, function () { $('status').textContent = 'Your browser did not allow copying.'; });
+  });
+})();
+</script>
+</body>
+</html>
