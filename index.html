@@ -66,7 +66,7 @@
   /* Stats: one small, quiet strip above the tools, on the same width as the grid. Shown only once enough files are counted. */
   .stats{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0;margin:0;padding:16px 0;background:var(--card);border-radius:16px}
   .stats[hidden]{display:none}
-  .stats:not([hidden]),.tools li{animation:tk-rise .6s cubic-bezier(.2,.7,.2,1) both}
+  .stats:not([hidden]),.tools li{animation:tk-rise .6s cubic-bezier(.2,.7,.2,1) backwards}
   .stats:not([hidden]){animation-delay:.26s}
   .tools li:nth-child(1){animation-delay:.34s}
   .tools li:nth-child(2){animation-delay:.41s}

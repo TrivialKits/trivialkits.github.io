@@ -30,11 +30,11 @@ body{margin:0;padding:16px 0 120px}
 
 /* Entrance: header pieces, then each block of content, rise a little and fade in, one after another. */
 @keyframes tk-rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-.page-head > *{animation:tk-rise .6s cubic-bezier(.2,.7,.2,1) both}
+.page-head > *{animation:tk-rise .6s cubic-bezier(.2,.7,.2,1) backwards}
 .page-head > :nth-child(1){animation-delay:.04s}
 .page-head > :nth-child(2){animation-delay:.11s}
 .page-head > :nth-child(3){animation-delay:.18s}
-.wrap > :not(.topbar):not(.page-head){animation:tk-rise .6s cubic-bezier(.2,.7,.2,1) both;animation-delay:.28s}
+.wrap > :not(.topbar):not(.page-head){animation:tk-rise .6s cubic-bezier(.2,.7,.2,1) backwards;animation-delay:.28s}
 .wrap > :nth-child(4){animation-delay:.34s}
 .wrap > :nth-child(5){animation-delay:.40s}
 .wrap > :nth-child(n+6){animation-delay:.46s}
