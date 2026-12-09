@@ -1,0 +1,106 @@
+/* TrivialKits shared styles, used by the newer tool pages (qr-code, time-zone, text-compare).
+   The older tool pages keep their own styles for now.
+   Rules: Inter body, Mona Sans headings, 960px container, 8px spacing scale, light and dark.
+   The theme comes from assets/theme.js (data-theme on <html>). */
+
+@font-face{font-family:'Inter';src:url('fonts/Inter-latin-wght.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:'Mona Sans';src:url('fonts/MonaSans-Expanded.woff2') format('woff2');font-weight:200 900;font-style:normal;font-display:swap}
+
+:root{
+  color-scheme:light;
+  --bg:#ffffff; --surface:#ffffff; --card:#f5f6f5;
+  --text:#1d1d1f; --text-soft:#6e6e73;
+  --line:#e5e5ea;            /* hairlines */
+  --edge:#8e8e93;            /* borders of controls: 3:1 or better against the page */
+  --accent:#0264fb;
+  --warn-bg:#fff4d6; --warn-text:#5c4300;
+  --font:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-display:'Mona Sans','Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#000000; --surface:#000000; --card:#1c1c1e;
+  --text:#f5f5f7; --text-soft:#98989d;
+  --line:#2c2c2e; --edge:#6c6c70;
+  --accent:#6ea8ff;
+  --warn-bg:#3a2e08; --warn-text:#ffe29a;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme]){
+    color-scheme:dark;
+    --bg:#000000; --surface:#000000; --card:#1c1c1e;
+    --text:#f5f5f7; --text-soft:#98989d;
+    --line:#2c2c2e; --edge:#6c6c70;
+    --accent:#6ea8ff;
+    --warn-bg:#3a2e08; --warn-text:#ffe29a;
+  }
+}
+
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--font);color:var(--text);background:var(--bg);line-height:1.5;-webkit-font-smoothing:antialiased;padding:96px 0 96px}
+.wrap{max-width:960px;margin:0 auto;padding:0 24px}
+[hidden]{display:none!important}
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+/* Header */
+.hub{display:inline-block;font-size:14px;font-weight:500;color:var(--text-soft);text-decoration:none;margin-bottom:48px;padding:8px 0}
+.hub:hover{color:var(--text)}
+.hub span{opacity:.6;margin-right:6px}
+.tool-icon{display:block;width:56px;height:56px;margin:0 0 24px}
+h1{font-family:var(--font-display);font-weight:700;font-size:40px;letter-spacing:-.02em;line-height:48px;margin:0 0 8px}
+.sub{margin:0;color:var(--text-soft);font-size:18px;line-height:24px;max-width:600px}
+
+/* Layout helpers */
+.stack{display:flex;flex-direction:column;gap:24px;margin-top:40px}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:16px}
+.row.end{justify-content:flex-end}
+
+/* Form controls */
+label,.label{display:block;font-size:14px;font-weight:600;line-height:24px;margin:0 0 8px}
+.hint{font-size:14px;line-height:24px;color:var(--text-soft);margin:8px 0 0}
+input[type=text],input[type=search],input[type=number],input[type=date],input[type=time],select,textarea{
+  width:100%;min-height:48px;padding:12px 16px;font:inherit;font-size:16px;line-height:24px;color:var(--text);background:var(--surface);
+  border:1px solid var(--edge);border-radius:12px}
+textarea{resize:vertical;min-height:160px}
+input[type=color]{width:56px;height:48px;padding:4px;border:1px solid var(--edge);border-radius:12px;background:var(--surface);cursor:pointer}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,summary:focus-visible,a:focus-visible,.file:focus-within{outline:2px solid var(--text);outline-offset:2px}
+input[type=checkbox]{width:24px;height:24px;margin:0;accent-color:var(--text);flex:0 0 auto}
+.check{display:flex;align-items:center;gap:12px;min-height:44px;font-size:16px;font-weight:400;margin:0;cursor:pointer}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 24px;font:inherit;font-size:16px;font-weight:600;line-height:24px;
+  color:var(--bg);background:var(--text);border:1px solid var(--text);border-radius:12px;cursor:pointer;text-decoration:none}
+.btn:hover:not(:disabled){opacity:.88}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.ghost{color:var(--text);background:transparent;border-color:var(--edge)}
+.btn.ghost:hover:not(:disabled){border-color:var(--text);opacity:1}
+.btn.small{min-height:44px;padding:8px 16px;font-size:14px}
+.file{position:relative;overflow:hidden}
+.file input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+
+/* Segmented control. Selected = filled pill + 2px ring + bold, so it reads without color. */
+.seg{display:inline-flex;gap:4px;padding:4px;background:var(--card);border:1px solid var(--edge);border-radius:12px}
+.seg button{min-height:44px;padding:8px 16px;font:inherit;font-size:14px;font-weight:500;color:var(--text-soft);background:transparent;border:2px solid transparent;border-radius:8px;cursor:pointer}
+.seg button[aria-pressed="true"]{color:var(--text);font-weight:700;background:var(--surface);border-color:var(--text)}
+
+/* Panels, notes, status */
+.panel{background:var(--card);border-radius:16px;padding:24px}
+details.more{border-top:1px solid var(--line);padding-top:16px}
+details.more summary{cursor:pointer;font-size:14px;font-weight:600;min-height:44px;display:flex;align-items:center}
+details.more .inner{display:flex;flex-direction:column;gap:24px;padding:16px 0 8px}
+.status{font-size:16px;line-height:24px;min-height:24px;margin:0}
+.warn{background:var(--warn-bg);color:var(--warn-text);border-radius:12px;padding:12px 16px;font-size:14px;line-height:24px;margin:0}
+.warn::before{content:"Note: ";font-weight:700}
+.note{display:flex;gap:12px;align-items:flex-start;margin-top:48px;font-size:14px;line-height:24px;color:var(--text-soft)}
+
+@media (max-width:640px){
+  body{padding:56px 0 64px}
+  h1{font-size:32px;line-height:40px}
+  .cols{grid-template-columns:1fr}
+  .hub{margin-bottom:32px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+}

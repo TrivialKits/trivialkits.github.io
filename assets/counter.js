@@ -1,5 +1,6 @@
 /* TrivialKits usage counter.
    Sends only: tool name, number of files, total bytes before, total bytes after.
+   Tools that make no files (QR code, time zones, text comparison) send only the tool name.
    No file names, no file content, no cookies. Skipped when Do Not Track is on.
    Does nothing until ENDPOINT is set (see counter-worker/README.md). */
 (function () {
@@ -43,6 +44,21 @@
         if (t) { t.prevFiles = t.files - files; t.prevSaved = Math.max(0, t.saved - Math.max(0, before - after)); }
         return t;
       })
+      .catch(function () { return null; });
+  }
+
+
+  // Call once per finished action for tools with no files or sizes (a copy, a download, an export).
+  // Sends only the tool name. Resolves to the new totals, or null if counting is off or fails.
+  function task(tool) {
+    if (!on) return Promise.resolve(null);
+    return fetch(ENDPOINT + '/count', {
+      method: 'POST',
+      keepalive: true,
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+      body: JSON.stringify({ tool: tool })
+    })
+      .then(function (r) { return r.ok ? r.json() : null; })
       .catch(function () { return null; });
   }
 
@@ -94,6 +110,46 @@
     el.hidden = false;
   }
 
+
+  // ---- Dashboard helpers (landing page) ----
+
+  var MB = 1024 * 1024;
+  // Steps for the thin bar under each stat. Smaller steps early on, so the bar moves from the start.
+  var STEPS = {
+    count: [10, 50, 100, 500, 1000, 5000, 10000, 50000, 100000, 500000, 1000000],
+    bytes: [100 * MB, 500 * MB, 1 * GB, 5 * GB, 10 * GB, 50 * GB, 100 * GB, 500 * GB, 1 * TB, 10 * TB]
+  };
+
+  // Where a value sits between the last step passed and the next one. next is null past the last step.
+  function progress(value, kind) {
+    var steps = STEPS[kind], prev = 0, next = null, i;
+    for (i = 0; i < steps.length; i++) {
+      if (value < steps[i]) { next = steps[i]; break; }
+      prev = steps[i];
+    }
+    var pct = next === null ? 100 : Math.max(0, Math.min(100, (value - prev) / (next - prev) * 100));
+    return { next: next, pct: pct };
+  }
+
+  function reducedMotion() {
+    return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  // Counts el up from 0 to value in about a second, easing out. Shows the final value at once under
+  // reduced motion. format(n) turns a number into text.
+  function countUp(el, value, format) {
+    if (reducedMotion() || !window.requestAnimationFrame) { el.textContent = format(value); return; }
+    var start = null, ms = 1000;
+    function frame(t) {
+      if (start === null) start = t;
+      var k = Math.min(1, (t - start) / ms);
+      var eased = 1 - Math.pow(1 - k, 3);
+      el.textContent = format(value * eased);
+      if (k < 1) requestAnimationFrame(frame); else el.textContent = format(value);
+    }
+    requestAnimationFrame(frame);
+  }
+
   // Shows the "we only count..." sentence only while counting is actually on.
   document.addEventListener('DOMContentLoaded', function () {
     if (!on) return;
@@ -101,5 +157,6 @@
     for (var i = 0; i < nodes.length; i++) nodes[i].hidden = false;
   });
 
-  window.TK = { SHOW_FROM: SHOW_FROM, fmtCount: fmtCount, fmtBytes: fmtBytes, stats: stats, report: report, community: community, showCommunity: showCommunity };
+  window.TK = { SHOW_FROM: SHOW_FROM, fmtCount: fmtCount, fmtBytes: fmtBytes, stats: stats, report: report, task: task, community: community, showCommunity: showCommunity,
+    progress: progress, countUp: countUp };
 })();
