@@ -3,132 +3,217 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./assets/theme.js"></script>
 <title>TrivialKits</title>
 <meta name="description" content="Free tools for everyday file jobs. No sign-up, no ads. Everything runs in your browser.">
 <link rel="icon" type="image/svg+xml" href="./assets/hub-logo.svg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" href="./assets/fonts/MonaSans-Expanded.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./assets/page.css">
 <style>
+  @font-face{font-family:'Inter';src:url('./assets/fonts/Inter-latin-wght.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap}
+  /* Headings use Mona Sans Expanded (SIL Open Font License, see assets/fonts/OFL-MonaSans.txt), hosted here. */
+  @font-face{
+    font-family:'Mona Sans';
+    src:url('./assets/fonts/MonaSans-Expanded.woff2') format('woff2');
+    font-weight:200 900;
+    font-style:normal;
+    font-display:swap;
+  }
   :root{
     color-scheme: light;
-    --bg:#ffffff; --surface:#ffffff;
+    --bg:#ffffff; --surface:#ffffff; --card:#f5f6f5;
     --text:#1d1d1f; --text-soft:#6e6e73;
     --line:#e5e5ea; --line-strong:#b9b9c0;
     --font:'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-display:'Mona Sans', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   }
+  :root[data-theme="dark"]{
+    color-scheme: dark;
+    --bg:#000000; --surface:#000000; --card:#1c1c1e;
+    --text:#f5f5f7; --text-soft:#98989d;
+    --line:#2c2c2e; --line-strong:#58585c;
+  }
+  /* No script: follow the device setting. */
   @media (prefers-color-scheme: dark){
-    :root{
+    :root:not([data-theme]){
       color-scheme: dark;
-      --bg:#000000; --surface:#000000;
+      --bg:#000000; --surface:#000000; --card:#1c1c1e;
       --text:#f5f5f7; --text-soft:#98989d;
       --line:#2c2c2e; --line-strong:#58585c;
     }
   }
   *{box-sizing:border-box}
   html,body{margin:0}
-  body{font-family:var(--font);color:var(--text);background:var(--bg);line-height:1.5;-webkit-font-smoothing:antialiased;padding:112px 0 120px}
-  .wrap{max-width:960px;margin:0 auto;padding:0 32px}
+  body{font-family:var(--font);color:var(--text);background:var(--bg);line-height:1.5;-webkit-font-smoothing:antialiased}
 
-  .logo{display:block;width:80px;height:80px;margin:0 0 24px}
-  h1{font-weight:600;font-size:56px;letter-spacing:-.03em;line-height:1.05;margin:0 0 16px}
-  .tag{margin:0;font-size:20px;font-weight:500}
-  .intro{margin:24px 0 0;max-width:480px;color:var(--text-soft);font-size:18px;line-height:1.6}
-  .stats{display:flex;gap:48px;margin:40px 0 0;padding:24px 0 0;border-top:1px solid var(--line);max-width:480px}
-  .stats[hidden]{display:none}
-  .stat{display:flex;flex-direction:column;gap:4px}
-  .stat b{font-size:32px;font-weight:600;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums}
-  .stat span{font-size:14px;color:var(--text-soft)}
-
-  .section-label{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-soft);margin:96px 0 24px}
-  .tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:32px}
-  a.tool{display:flex;flex-direction:column;gap:32px;text-decoration:none;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:40px;transition:border-color .15s}
+  /* Six equal columns with 24px gaps, inside the 896px content width. Two flagship tools span 3 columns each on the first row.
+     The other tools span 2 columns each on the next rows, the same width as the stats strip above. */
+  .tools{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:24px}
+  .tools li{grid-column:span 2;display:flex}
+  .tools li.flagship{grid-column:span 3}
+  a.tool{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:24px;width:100%;padding:32px 24px;text-decoration:none;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:16px;transition:border-color .15s}
   a.tool:hover{border-color:var(--line-strong)}
   a.tool:focus-visible{outline:2px solid var(--text);outline-offset:3px}
-  .tool .icon{display:block;width:60px;height:60px}
-  .tool .head{display:flex;align-items:center;justify-content:space-between;gap:16px}
-  .tool .name{font-weight:600;font-size:20px;letter-spacing:-.01em;line-height:1.3;margin:0}
-  .tool .desc{color:var(--text-soft);font-size:16px;margin:8px 0 0}
-  .tool .arrow{flex:0 0 auto;color:var(--text-soft);transition:transform .15s, color .15s}
+  .tool .icon{display:block;width:56px;height:56px}
+  .tool .name{font-family:var(--font-display);font-weight:600;font-size:16px;letter-spacing:-.01em;line-height:24px;margin:0}
+  .tool .desc{color:var(--text-soft);font-size:14px;line-height:24px;margin:8px 0 0}
+  .flagship a.tool{padding:48px 24px}
+  .flagship .name{font-size:22px;line-height:32px}
+  .flagship .desc{font-size:16px}
+  .tool .arrow{position:absolute;top:24px;right:24px;color:var(--text-soft);transition:transform .15s, color .15s}
   a.tool:hover .arrow{transform:translateX(4px);color:var(--text)}
 
-  footer{margin-top:120px;padding-top:32px;border-top:1px solid var(--line);color:var(--text-soft);font-size:14px}
+  /* Stats: one small, quiet strip above the tools, on the same width as the grid. Shown only once enough files are counted. */
+  .stats{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0;margin:0;padding:16px 0;background:var(--card);border-radius:16px}
+  .stats[hidden]{display:none}
+  .stats:not([hidden]),.tools li{animation:tk-rise .6s cubic-bezier(.2,.7,.2,1) both}
+  .stats:not([hidden]){animation-delay:.26s}
+  .tools li:nth-child(1){animation-delay:.34s}
+  .tools li:nth-child(2){animation-delay:.41s}
+  .tools li:nth-child(3){animation-delay:.48s}
+  .tools li:nth-child(4){animation-delay:.55s}
+  .tools li:nth-child(5){animation-delay:.62s}
+  .tools li:nth-child(n+6){animation-delay:.69s}
+  .stats:not([hidden]) + .tools{margin-top:24px}
+  .stat{display:flex;flex-direction:column;align-items:center;gap:0;text-align:center;padding:0 16px}
+  .stat[hidden]{display:none}
+  .stat + .stat{border-left:1px solid var(--line)}
+  .stat b{font-family:var(--font-display);font-size:24px;font-weight:600;letter-spacing:-.02em;line-height:32px;font-variant-numeric:tabular-nums}
+  .stat .lbl{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-soft);line-height:16px}
+
+  footer{margin-top:80px;text-align:center;color:var(--text-soft);font-size:14px}
 
   @media (max-width:640px){
-    body{padding:56px 0 80px}
-    .wrap{padding:0 20px}
-    h1{font-size:40px}
-    .section-label{margin-top:64px}
-    .tools{gap:16px}
-    a.tool{padding:28px;gap:24px}
-    footer{margin-top:80px}
-    .stats{gap:32px}
-    .stat b{font-size:28px}
+    .tools{grid-template-columns:1fr;gap:16px}
+    .stats:not([hidden]) + .tools{margin-top:16px}
+    .tools li,.tools li.flagship{grid-column:auto}
+    a.tool,.flagship a.tool{padding:24px}
+    .flagship .name{font-size:18px;line-height:24px}
+    .flagship .desc{font-size:14px}
+    .stats{gap:0;padding:12px 0}
+    .stat{padding:0 8px}
+    .stat b{font-size:20px;line-height:28px}
+    .stat .lbl{font-size:10px}
+    footer{margin-top:64px}
+  }
+  @media (prefers-reduced-motion: reduce){
+    a.tool,.tool .arrow,
+    a.tool:hover .arrow{transform:none}
   }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
+  <div class="topbar"></div>
+  <header class="page-head">
     <img class="logo" src="./assets/hub-logo.svg" alt="TrivialKits logo" width="80" height="80">
     <h1>TrivialKits</h1>
-    <p class="tag">Free tools for everyday file jobs.</p>
-    <p class="intro">Like a water fountain: free, and there when you need it. No sign-up, no ads. Your files stay on your device.</p>
-    <div class="stats" id="stats" hidden>
-      <div class="stat"><b id="stat-files"></b><span>files made smaller</span></div>
-      <div class="stat"><b id="stat-saved"></b><span>space saved, by everyone</span></div>
-    </div>
+    <p class="sub">Free tools for everyday file jobs.</p>
   </header>
 
-  <main>
-    <h2 class="section-label">Tools</h2>
-    <div class="tools">
-      <a class="tool" href="./pdf-combiner/">
-        <img class="icon" src="./assets/pdf-compressor.svg" alt="" width="60" height="60">
-        <div>
-          <div class="head">
-            <h3 class="name">PDF Combiner &amp; Compressor</h3>
-            <svg class="arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-          </div>
-          <p class="desc">Merge PDFs, or make them smaller.</p>
-        </div>
-      </a>
-
-      <a class="tool" href="./image-compressor/">
-        <img class="icon" src="./assets/image-compressor.svg" alt="" width="60" height="60">
-        <div>
-          <div class="head">
-            <h3 class="name">Image Compressor</h3>
-            <svg class="arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-          </div>
-          <p class="desc">Shrink, resize or convert images.</p>
-        </div>
-      </a>
-
-      <!-- Add a tool: copy this block, point href to the new folder, edit name + desc.
-      <a class="tool" href="./tool-folder/">
-        <img class="icon" src="./assets/tool-folder.svg" alt="" width="60" height="60">
-        <div>
-          <div class="head">
-            <h3 class="name">Tool name</h3>
-            <svg class="arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-          </div>
-          <p class="desc">One line on what it does.</p>
-        </div>
-      </a>
-      -->
+  <main data-own-motion>
+    <div class="stats" id="stats" hidden>
+      <div class="stat" id="st-saved" role="group"><b aria-hidden="true"></b><span class="lbl" aria-hidden="true">space saved</span></div>
+      <div class="stat" id="st-files" role="group"><b aria-hidden="true"></b><span class="lbl" aria-hidden="true">files made smaller</span></div>
+      <div class="stat" id="st-tasks" role="group" hidden><b aria-hidden="true"></b><span class="lbl" aria-hidden="true">tasks done</span></div>
     </div>
+
+    <ul class="tools" aria-label="Tools">
+      <li class="flagship">
+        <a class="tool" href="./pdf-combiner/">
+          <img class="icon" src="./assets/pdf-compressor.svg" alt="" width="56" height="56">
+          <div class="text">
+            <h2 class="name">PDF Combiner &amp; Compressor</h2>
+            <p class="desc">Merge PDFs, or make them smaller.</p>
+          </div>
+          <svg class="arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+      </li>
+
+      <li class="flagship">
+        <a class="tool" href="./image-compressor/">
+          <img class="icon" src="./assets/image-compressor.svg" alt="" width="56" height="56">
+          <div class="text">
+            <h2 class="name">Image Compressor</h2>
+            <p class="desc">Shrink, resize or convert images.</p>
+          </div>
+          <svg class="arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+      </li>
+
+      <li>
+        <a class="tool" href="./qr-code/">
+          <img class="icon" src="./assets/qr-code.svg" alt="" width="56" height="56">
+          <div class="text">
+            <h2 class="name">QR Code Generator</h2>
+            <p class="desc">Turn a link into a QR code.</p>
+          </div>
+          <svg class="arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+      </li>
+
+      <li>
+        <a class="tool" href="./time-zone/">
+          <img class="icon" src="./assets/time-zone.svg" alt="" width="56" height="56">
+          <div class="text">
+            <h2 class="name">Time Zone Converter</h2>
+            <p class="desc">Find a meeting time across countries.</p>
+          </div>
+          <svg class="arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+      </li>
+
+      <li>
+        <a class="tool" href="./text-compare/">
+          <img class="icon" src="./assets/text-compare.svg" alt="" width="56" height="56">
+          <div class="text">
+            <h2 class="name">Text Comparison</h2>
+            <p class="desc">See what changed between two texts.</p>
+          </div>
+          <svg class="arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+      </li>
+
+      <!-- Add a tool: copy this block (the whole <li>), point href to the new folder, edit name + desc.
+           Add class="flagship" to the <li> only for a main tool (wide card, first row).
+      <li>
+        <a class="tool" href="./tool-folder/">
+          <img class="icon" src="./assets/tool-folder.svg" alt="" width="56" height="56">
+          <div class="text">
+            <h2 class="name">Tool name</h2>
+            <p class="desc">One line on what it does.</p>
+          </div>
+          <svg class="arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+      </li>
+      -->
+    </ul>
+
   </main>
 
   <footer>Made by the TrivialKits crew.</footer>
 </div>
 <script src="./assets/counter.js"></script>
+<script src="./assets/success.js"></script>
 <script>
-  TK.stats().then(function(s){
-    if(!s || s.files < TK.SHOW_FROM) return;
-    document.getElementById('stat-files').textContent = TK.fmtCount(s.files);
-    document.getElementById('stat-saved').textContent = TK.fmtBytes(s.saved);
+  /* Dashboard. Stays hidden until enough files are counted, and when the counter is off, blocked or fails.
+     Each stat counts up once (instantly under reduced motion). Screen readers get the final value from
+     aria-label; the animated number is hidden from them.
+     "Tasks done" is hidden if the Worker is an older version that does not send it. */
+  TK.stats().then(function (s) {
+    if (!s || typeof s.files !== 'number' || s.files < TK.SHOW_FROM) return;
+    var defs = [
+      { id: 'st-saved', value: s.saved, fmt: TK.fmtBytes, kind: 'bytes', label: 'space saved, by everyone' },
+      { id: 'st-files', value: s.files, fmt: TK.fmtCount, kind: 'count', label: 'files made smaller' }
+    ];
+    if (typeof s.tasks === 'number') defs.push({ id: 'st-tasks', value: s.tasks, fmt: TK.fmtCount, kind: 'count', label: 'tasks done' });
+    document.getElementById('st-tasks').hidden = defs.length < 3;
     document.getElementById('stats').hidden = false;
+    defs.forEach(function (d) {
+      var box = document.getElementById(d.id);
+      box.setAttribute('aria-label', d.fmt(d.value) + ' ' + d.label);
+      TK.countUp(box.querySelector('b'), d.value, d.fmt);
+    });
   });
 </script>
 </body>
