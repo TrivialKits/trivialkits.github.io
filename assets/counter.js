@@ -3,7 +3,7 @@
    No file names, no file content, no cookies. Skipped when Do Not Track is on.
    Does nothing until ENDPOINT is set (see counter-worker/README.md). */
 (function () {
-  var ENDPOINT = '';      // e.g. 'https://trivialkits-counter.your-name.workers.dev'
+  var ENDPOINT = 'https://trivialkits-counter.trivialkits.workers.dev';      // e.g. 'https://trivialkits-counter.your-name.workers.dev'
   var SHOW_FROM = 10;     // keep the numbers hidden until the total reaches this
 
   var dnt = navigator.doNotTrack === '1';
