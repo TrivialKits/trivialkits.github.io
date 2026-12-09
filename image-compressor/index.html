@@ -377,7 +377,11 @@ runBtn.addEventListener('click', async ()=>{
     dlHint.classList.toggle('hide', !(multi && dlmode==='separate'));
     const pct=Math.round((1-totOut/totIn)*100);
     const what=done+(done===1?' image':' images')+', '+fmtSize(totIn)+' → '+fmtSize(totOut)+'.';
-    if(pct<=0) setStatus((done===1?'This image is':'These images are')+' already about as small as they get. '+what, 'warn');
+    const tgt=level==='custom'?(parseFloat(targetInput.value)||200)*1024:0;
+    const miss=tgt?usable.filter(f=>f.outSize>tgt).length:0, bigger=usable.filter(f=>f.outSize>f.origSize).length;
+    const notes=(miss?' '+miss+(miss===1?' image':' images')+" couldn't reach your target. Try a smaller size in Resize.":'')+(bigger?' '+bigger+(bigger===1?' image got':' images got')+' bigger, which happens with PNG. Pick JPEG or WebP for photos.':'');
+    if(pct<=0) setStatus((bigger?'The result is bigger than the original.':(done===1?'This image is':'These images are')+' already about as small as they get.')+' '+what+notes, 'warn');
+    else if(miss||bigger) setStatus('You saved '+fmtSize(totIn-totOut)+' ('+pct+'%). '+what+notes, 'warn');
     else if(pct<10) setStatus('Done. Only '+pct+'% smaller. '+what, 'ok');
     else setStatus('You saved '+fmtSize(totIn-totOut)+' ('+pct+'%). '+what, 'ok');
     againBtn.hidden=false;
