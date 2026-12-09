@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="../assets/theme.js"></script>
+<title>QR Code Generator</title>
+<meta name="description" content="Turn a link or text into a QR code. Free, and everything runs in your browser.">
+<link rel="icon" type="image/svg+xml" href="../assets/qr-code.svg">
+<link rel="stylesheet" href="../assets/tk.css">
+<style>
+  .preview{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;min-height:320px}
+  .preview canvas{display:block;width:100%;max-width:320px;height:auto;border-radius:8px}
+  .preview .empty{margin:0;color:var(--text-soft);text-align:center;max-width:240px}
+  .checker{background-image:linear-gradient(45deg,#c8c8cc 25%,transparent 25%,transparent 75%,#c8c8cc 75%),linear-gradient(45deg,#c8c8cc 25%,#fff 25%,#fff 75%,#c8c8cc 75%);background-size:16px 16px;background-position:0 0,8px 8px}
+  .colors{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-end}
+  .colors > div{display:flex;flex-direction:column}
+  .opt-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+  @media (max-width:640px){.opt-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="hub" href="../"><span>&larr;</span>TrivialKits</a>
+  <img class="tool-icon" src="../assets/qr-code.svg" alt="" width="56" height="56">
+  <h1>QR Code Generator</h1>
+  <p class="sub">Turn a link or text into a QR code. Nothing is uploaded.</p>
+
+  <main class="stack">
+    <div class="cols">
+      <div class="stack" style="margin-top:0">
+        <div>
+          <label for="text">Link or text</label>
+          <textarea id="text" rows="4" placeholder="https://example.com" autocomplete="off" spellcheck="false"></textarea>
+          <p class="hint" id="hint"></p>
+        </div>
+
+        <div>
+          <span class="label" id="size-label">Size</span>
+          <div class="seg" role="group" aria-labelledby="size-label" id="size">
+            <button type="button" data-px="256" aria-pressed="false">Small</button>
+            <button type="button" data-px="512" aria-pressed="true">Medium</button>
+            <button type="button" data-px="1024" aria-pressed="false">Large</button>
+          </div>
+        </div>
+
+        <details class="more">
+          <summary>More options</summary>
+          <div class="inner">
+            <div class="colors">
+              <div>
+                <label for="fg">Code color</label>
+                <input type="color" id="fg" value="#000000">
+              </div>
+              <div>
+                <label for="bg">Background</label>
+                <input type="color" id="bg" value="#ffffff">
+              </div>
+              <label class="check" for="clear"><input type="checkbox" id="clear"> Transparent background</label>
+            </div>
+            <div class="opt-grid">
+              <div>
+                <label for="ecl">Error correction</label>
+                <select id="ecl">
+                  <option value="L">Low (smallest code)</option>
+                  <option value="M" selected>Medium</option>
+                  <option value="Q">Quartile</option>
+                  <option value="H">High (survives damage best)</option>
+                </select>
+              </div>
+              <div>
+                <label for="pad">Empty border (squares)</label>
+                <input type="number" id="pad" min="0" max="8" step="1" value="4" inputmode="numeric">
+                <p class="hint">4 is the standard. Less may not scan.</p>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <p class="warn" id="warn" hidden></p>
+
+        <div class="row">
+          <button class="btn" id="dl-png" type="button" disabled>Download PNG</button>
+          <button class="btn ghost" id="dl-svg" type="button" disabled>Download SVG</button>
+          <button class="btn ghost" id="copy" type="button" disabled hidden>Copy image</button>
+        </div>
+        <p class="status" id="status" role="status" aria-live="polite"></p>
+      </div>
+
+      <div class="panel preview" id="preview">
+        <canvas id="cv" role="img" aria-label="QR code preview" hidden></canvas>
+        <p class="empty" id="empty">Type or paste a link to see your QR code.</p>
+      </div>
+    </div>
+  </main>
+
+  <p class="note">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto;margin-top:4px"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+    <span>Nothing leaves this device.<span data-counting hidden> We only count how many times it is used.</span></span>
+  </p>
+</div>
+
+<script src="../assets/vendor/qrcode.js"></script>
+<script src="../assets/counter.js"></script>
+<script>
+(function () {
+  qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];   // keep non-English text intact
+
+  var $ = function (id) { return document.getElementById(id); };
+  var text = $('text'), cv = $('cv'), emptyEl = $('empty'), hint = $('hint'), warn = $('warn'), status = $('status');
+  var btnPng = $('dl-png'), btnSvg = $('dl-svg'), btnCopy = $('copy');
+  var state = { px: 512, qr: null };
+
+  // ---- colour helpers ----
+  function rgb(hex) { var n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+  function lum(hex) {
+    return rgb(hex).map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); })
+      .reduce(function (a, v, i) { return a + v * [0.2126, 0.7152, 0.0722][i]; }, 0);
+  }
+  function ratio(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+
+  // ---- reading the form ----
+  function opts() {
+    var pad = parseInt($('pad').value, 10);
+    if (isNaN(pad)) pad = 4;
+    return { fg: $('fg').value, bg: $('bg').value, clear: $('clear').checked,
+             ecl: $('ecl').value, pad: Math.max(0, Math.min(8, pad)), px: state.px };
+  }
+
+  function looksLikeBareLink(s) {
+    return /^(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/i.test(s) && !/^[a-z][a-z0-9+.-]*:/i.test(s);
+  }
+
+  // ---- drawing ----
+  function metrics(q, o) {
+    var n = q.getModuleCount(), total = n + 2 * o.pad;
+    var m = Math.max(1, Math.floor(o.px / total));
+    return { n: n, total: total, m: m, size: m * total };
+  }
+
+  function draw(q, o) {
+    var k = metrics(q, o), ctx = cv.getContext('2d');
+    cv.width = cv.height = k.size;
+    if (o.clear) ctx.clearRect(0, 0, k.size, k.size);
+    else { ctx.fillStyle = o.bg; ctx.fillRect(0, 0, k.size, k.size); }
+    ctx.fillStyle = o.fg;
+    for (var r = 0; r < k.n; r++) for (var c = 0; c < k.n; c++) {
+      if (q.isDark(r, c)) ctx.fillRect((c + o.pad) * k.m, (r + o.pad) * k.m, k.m, k.m);
+    }
+    return k;
+  }
+
+  function svgText(q, o) {
+    var k = metrics(q, o), d = '', r, c, start;
+    for (r = 0; r < k.n; r++) {
+      c = 0;
+      while (c < k.n) {
+        if (q.isDark(r, c)) {
+          start = c; while (c < k.n && q.isDark(r, c)) c++;
+          d += 'M' + (start + o.pad) + ' ' + (r + o.pad) + 'h' + (c - start) + 'v1h-' + (c - start) + 'z';
+        } else c++;
+      }
+    }
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + k.total + ' ' + k.total + '" width="' + k.size + '" height="' + k.size + '" shape-rendering="crispEdges">' +
+      (o.clear ? '' : '<rect width="' + k.total + '" height="' + k.total + '" fill="' + o.bg + '"/>') +
+      '<path d="' + d + '" fill="' + o.fg + '"/></svg>';
+  }
+
+  // ---- state of the page ----
+  function setActions(on) { btnPng.disabled = btnSvg.disabled = btnCopy.disabled = !on; }
+
+  function showWarn(msg) { warn.textContent = msg || ''; warn.hidden = !msg; }
+
+  function update() {
+    var v = text.value, o = opts();
+    status.textContent = '';
+    hint.textContent = '';
+    showWarn('');
+    state.qr = null;
+
+    if (!v.trim()) {
+      cv.hidden = true; emptyEl.hidden = false; emptyEl.textContent = 'Type or paste a link to see your QR code.';
+      cv.classList.remove('checker'); setActions(false);
+      return;
+    }
+
+    var q;
+    try { q = qrcode(0, o.ecl); q.addData(v); q.make(); }
+    catch (e) {
+      cv.hidden = true; emptyEl.hidden = false;
+      emptyEl.textContent = 'That is too long for a QR code. Try a shorter link or less text.';
+      setActions(false);
+      return;
+    }
+
+    state.qr = q;
+    draw(q, o);
+    cv.hidden = false; emptyEl.hidden = true;
+    cv.classList.toggle('checker', o.clear);
+    setActions(true);
+
+    if (looksLikeBareLink(v.trim())) hint.textContent = 'This looks like a link without https://. Some phones will read it as plain text.';
+    else hint.textContent = v.length.toLocaleString('en-US') + (v.length === 1 ? ' character' : ' characters');
+
+    if (!o.clear && ratio(o.fg, o.bg) < 3) showWarn('Low contrast. Some phones may not scan this.');
+    else if (!o.clear && lum(o.fg) > lum(o.bg)) showWarn('Light code on a dark background. Some scanners cannot read inverted codes.');
+    else if (o.clear) showWarn('With a transparent background, the code is only as clear as what sits behind it.');
+    else if (o.pad < 4) showWarn('A small border can make the code hard to scan.');
+  }
+
+  // ---- actions ----
+  function finish(msg) {
+    status.textContent = msg;
+    if (window.TK) TK.task('qr');
+  }
+
+  function save(blob, name) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+
+  btnPng.addEventListener('click', function () {
+    if (!state.qr) return;
+    var o = opts(), k = draw(state.qr, o);
+    cv.toBlob(function (blob) {
+      if (!blob) { status.textContent = 'Could not make the PNG. Try a smaller size.'; return; }
+      save(blob, 'qr-code.png');
+      finish('Downloaded qr-code.png (' + k.size + ' by ' + k.size + ' pixels).');
+    }, 'image/png');
+  });
+
+  btnSvg.addEventListener('click', function () {
+    if (!state.qr) return;
+    save(new Blob([svgText(state.qr, opts())], { type: 'image/svg+xml' }), 'qr-code.svg');
+    finish('Downloaded qr-code.svg.');
+  });
+
+  if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+    btnCopy.hidden = false;
+    btnCopy.addEventListener('click', function () {
+      if (!state.qr) return;
+      draw(state.qr, opts());
+      cv.toBlob(function (blob) {
+        if (!blob) { status.textContent = 'Could not copy the image.'; return; }
+        navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(
+          function () { finish('Copied the QR code image.'); },
+          function () { status.textContent = 'Your browser did not allow copying. Use Download PNG instead.'; });
+      }, 'image/png');
+    });
+  }
+
+  // ---- wiring ----
+  var timer;
+  text.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(update, 120); });
+  ['fg', 'bg', 'clear', 'ecl', 'pad'].forEach(function (id) { $(id).addEventListener('input', update); });
+  $('clear').addEventListener('change', function () { $('bg').disabled = this.checked; });
+  $('size').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    state.px = parseInt(b.getAttribute('data-px'), 10);
+    [].forEach.call($('size').children, function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+    update();
+  });
+  update();
+})();
+</script>
+</body>
+</html>
