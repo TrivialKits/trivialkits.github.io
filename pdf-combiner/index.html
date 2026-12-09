@@ -144,6 +144,11 @@
   .field.off input{pointer-events:none}
   .shrink{margin-bottom:24px}
   .shrink[hidden]{display:none}
+  .go.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line-strong)}
+  .go.ghost:hover:not(:disabled){background:var(--surface-2)}
+  .acts{display:flex;gap:12px;flex-wrap:wrap;flex:0 0 auto}
+  .dlrow{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:16px}
+  .dlrow[hidden],.go[hidden]{display:none}
   .namehint{font-size:13px;color:var(--ink-soft);margin:0}
   .namehint[hidden]{display:none}
   @media (max-width:640px){
@@ -208,7 +213,14 @@
       <label class="check"><input type="checkbox" id="keepnames" checked><span>Keep original file names <small>(with -compressed added)</small></span></label>
       <div class="bar">
         <div class="fname"><label for="coutname">File naming</label><div class="field off" id="cfield"><input type="text" id="coutname" value="compressed" spellcheck="false" tabindex="-1"><span class="ext">.pdf</span></div><p class="namehint" id="namehint" hidden>Several files become compressed-1, compressed-2 and so on.</p></div>
-        <button class="go" id="compressbtn"><span class="spin" aria-hidden="true"></span><span class="label-go">Compress &amp; download</span></button>
+        <div class="acts">
+          <button class="go" id="compressbtn"><span class="spin" aria-hidden="true"></span><span class="label-go">Compress</span></button>
+          <button class="go ghost" id="dlbtn" type="button" hidden>Download</button>
+        </div>
+      </div>
+      <div class="dlrow" id="dlrow" hidden>
+        <div class="modes" id="dlmode" role="group" aria-label="Download all as"><button type="button" data-mode="zip" aria-selected="true">ZIP</button><button type="button" data-mode="separate" aria-selected="false">Separate</button></div>
+        <p class="namehint" id="dlhint" hidden>Each file downloads on its own. Your browser may ask to allow that.</p>
       </div>
     </div>
     <div class="statusrow"><div class="status" id="status" role="status" aria-live="polite"></div><button class="linkbtn" id="again" type="button" hidden>Start over</button></div>
@@ -229,7 +241,8 @@ const $=id=>document.getElementById(id);
 const dropEl=$('drop'),picker=$('picker'),listEl=$('list'),listSec=$('listsec'),countEl=$('count'),statusEl=$('status'),listTitle=$('listtitle'),reorderEl=$('reorder'),methodNote=$('method-note'),communityEl=$('community');
 const mergeBtn=$('mergebtn'),outName=$('outname');
 const compressBtn=$('compressbtn'),coutName=$('coutname'),customBox=$('custombox'),targetInput=$('target');
-const resetBtn=$('reset'),againBtn=$('again'),shrinkOn=$('shrinkon'),shrinkEl=$('shrink'),combineSlot=$('combine-slot'),keepNames=$('keepnames'),cfield=$('cfield'),nameHint=$('namehint');
+const resetBtn=$('reset'),againBtn=$('again'),shrinkOn=$('shrinkon'),shrinkEl=$('shrink'),combineSlot=$('combine-slot'),keepNames=$('keepnames'),cfield=$('cfield'),nameHint=$('namehint'),dlBtn=$('dlbtn'),dlRow=$('dlrow'),dlHint=$('dlhint');
+let dlmode='zip';
 const panelCombine=$('panel-combine'),panelCompress=$('panel-compress'),tabCombine=$('tab-combine'),tabCompress=$('tab-compress');
 
 function fmtSize(b){ if(b<1024)return b+' B'; if(b<1048576)return (b/1024).toFixed(0)+' KB'; return (b/1048576).toFixed(2)+' MB'; }
@@ -255,7 +268,8 @@ function reset(){
   document.querySelectorAll('.method').forEach(x=>x.setAttribute('aria-pressed',x.dataset.method==='keep'));
   document.querySelectorAll('.level').forEach(x=>x.setAttribute('aria-pressed',x.dataset.level==='medium'));
   customBox.classList.remove('show'); targetInput.value='5'; outName.value='combined'; coutName.value='compressed'; keepNames.checked=true; shrinkOn.checked=false;
-  setMode(mode);
+  dlmode='zip'; dlRow.querySelectorAll('#dlmode button').forEach(x=>x.setAttribute('aria-selected',x.dataset.mode==='zip'));
+  clearResults(); setMode(mode);
 }
 resetBtn.onclick=reset; againBtn.onclick=reset;
 tabCombine.onclick=()=>setMode('combine'); tabCompress.onclick=()=>setMode('compress');
@@ -263,7 +277,7 @@ tabCombine.onclick=()=>setMode('combine'); tabCompress.onclick=()=>setMode('comp
 async function addFiles(fl){
   const inc=Array.from(fl).filter(f=>f.type==='application/pdf'||/\.pdf$/i.test(f.name));
   if(!inc.length){ setStatus('Only PDF files work here.','bad'); return; }
-  setStatus('');
+  setStatus(''); clearResults();
   for(const f of inc){
     const e={id:++uid,name:f.name,size:f.size,bytes:null,pageCount:null,error:null}; files.push(e);
     try{ e.bytes=new Uint8Array(await f.arrayBuffer()); e.pageCount=(await PDFDocument.load(e.bytes,{ignoreEncryption:true})).getPageCount(); }
@@ -272,7 +286,8 @@ async function addFiles(fl){
   }
 }
 function move(id,d){ const i=files.findIndex(f=>f.id===id),j=i+d; if(j<0||j>=files.length)return; [files[i],files[j]]=[files[j],files[i]]; render(); }
-function remove(id){ files=files.filter(f=>f.id!==id); render(); if(!files.length)setStatus(''); }
+function remove(id){ files=files.filter(f=>f.id!==id); clearResults(); render(); if(!files.length)setStatus(''); }
+function clearResults(){ files.forEach(f=>{ f.res=null; f.counted=false; }); dlBtn.hidden=true; dlRow.hidden=true; againBtn.hidden=true; }
 function pct(a,b){ return Math.max(0,Math.round((1-a/b)*100)); }
 function rowSub(f){
   if(f.error) return {t:f.error,err:true};
@@ -324,8 +339,9 @@ document.addEventListener('dragenter',e=>{ if(!hasFiles(e))return; e.preventDefa
 document.addEventListener('dragover',e=>{ if(hasFiles(e)) e.preventDefault(); });
 document.addEventListener('dragleave',e=>{ if(!hasFiles(e))return; dragDepth=Math.max(0,dragDepth-1); if(!dragDepth) dropEl.classList.remove('drag'); });
 document.addEventListener('drop',e=>{ if(!hasFiles(e))return; e.preventDefault(); dragDepth=0; dropEl.classList.remove('drag'); if(e.dataTransfer.files&&e.dataTransfer.files.length) addFiles(e.dataTransfer.files); });
-document.querySelectorAll('.method').forEach(b=>b.addEventListener('click',()=>{ method=b.dataset.method; document.querySelectorAll('.method').forEach(x=>x.setAttribute('aria-pressed',x===b)); refreshCopy(); setStatus(''); }));
-document.querySelectorAll('.level').forEach(b=>b.addEventListener('click',()=>{ level=b.dataset.level; document.querySelectorAll('.level').forEach(x=>x.setAttribute('aria-pressed',x===b)); customBox.classList.toggle('show',level==='custom'); }));
+document.querySelectorAll('.method').forEach(b=>b.addEventListener('click',()=>{ method=b.dataset.method; document.querySelectorAll('.method').forEach(x=>x.setAttribute('aria-pressed',x===b)); refreshCopy(); setStatus(''); clearResults(); render(); }));
+document.querySelectorAll('.level').forEach(b=>b.addEventListener('click',()=>{ level=b.dataset.level; document.querySelectorAll('.level').forEach(x=>x.setAttribute('aria-pressed',x===b)); customBox.classList.toggle('show',level==='custom'); clearResults(); render(); }));
+targetInput.addEventListener('input',()=>{ clearResults(); render(); });
 function safeName(v,fb){ return (v||fb).trim().replace(/\.pdf$/i,'').replace(/[\/\\:*?"<>|]/g,'')||fb; }
 function saveBlob(blob,filename){ const u=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=u; a.download=filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),4000); }
 function download(bytes,name){ saveBlob(new Blob([bytes],{type:'application/pdf'}),name+'.pdf'); }
@@ -524,8 +540,7 @@ async function compressBytes(srcBytes,st,target){
 compressBtn.addEventListener('click',async()=>{
   const u=files.filter(f=>f.bytes&&!f.error); if(!u.length){ setStatus('No readable PDFs to compress.','bad'); return; }
   const target=getTarget(); if(Number.isNaN(target)){ setStatus('Enter a target size in MB.','bad'); return; }
-  compressBtn.classList.add('busy'); compressBtn.disabled=true; setStatus('');
-  u.forEach(f=>{ f.res=null; });
+  compressBtn.classList.add('busy'); compressBtn.disabled=true; setStatus(''); clearResults();
   let miss=0, same=0, fail=0;
   try{
     for(let i=0;i<u.length;i++){
@@ -540,14 +555,10 @@ compressBtn.addEventListener('click',async()=>{
     }
     const done=u.filter(f=>f.res&&f.res.bytes);
     if(!done.length){ setStatus('None of these files could be compressed.','bad'); return; }
-    const names=resultNames();
-    if(done.length===1) saveBlob(new Blob([done[0].res.bytes],{type:'application/pdf'}),names.get(done[0].id)+'.pdf');
-    else saveBlob(makeZip(done.map(f=>({name:names.get(f.id)+'.pdf',bytes:f.res.bytes}))),safeName(coutName.value,'compressed')+'.zip');
-    countFiles(done);
+    dlBtn.textContent=done.length>1?'Download all':'Download'; dlBtn.hidden=false; dlRow.hidden=done.length<2; dlHint.hidden=!(done.length>1&&dlmode==='separate');
     const before=done.reduce((n,f)=>n+f.size,0), after=done.reduce((n,f)=>n+f.res.bytes.length,0);
     if(same===done.length){ setStatus((done.length>1?'These files were':'This file was')+" already as small as it gets. Try the other method or a stronger level.",'warn'); againBtn.hidden=false; return; }
     let msg='Done. '+(done.length>1?done.length+' files, ':'')+fmtSize(before)+' → '+fmtSize(after)+', '+pct(after,before)+'% smaller.';
-    if(done.length>1) msg+=' Downloaded as one ZIP.';
     if(same) msg+=' '+same+(same===1?' file was':' files were')+' already as small as it gets.';
     if(miss) msg+=' '+miss+(miss===1?' file':' files')+" couldn't reach your target"+(method==='keep'?'. Flatten can go lower.':'.');
     if(fail) msg+=' '+fail+(fail===1?' file':' files')+" couldn't be compressed.";
@@ -555,6 +566,17 @@ compressBtn.addEventListener('click',async()=>{
     setStatus(msg,(miss||fail)?'warn':'ok'); againBtn.hidden=false;
   }catch(err){ setStatus('Compress failed: '+(err&&err.message?err.message:'unknown error'),'bad'); }
   finally{ u.forEach(f=>{ f.working=false; }); render(); compressBtn.classList.remove('busy'); compressBtn.disabled=false; }
+});
+dlRow.querySelectorAll('#dlmode button').forEach(b=>b.addEventListener('click',()=>{ dlmode=b.dataset.mode; dlRow.querySelectorAll('#dlmode button').forEach(x=>x.setAttribute('aria-selected',x===b)); dlHint.hidden=dlmode!=='separate'; }));
+dlBtn.addEventListener('click',async()=>{
+  const done=files.filter(f=>f.res&&f.res.bytes); if(!done.length) return; const names=resultNames();
+  if(done.length===1){ saveBlob(new Blob([done[0].res.bytes],{type:'application/pdf'}),names.get(done[0].id)+'.pdf'); countFiles(done); return; }
+  if(dlmode==='separate'){
+    dlBtn.disabled=true; const old=dlBtn.textContent;
+    for(let i=0;i<done.length;i++){ dlBtn.textContent='Downloading '+(i+1)+'/'+done.length+'…'; saveBlob(new Blob([done[i].res.bytes],{type:'application/pdf'}),names.get(done[i].id)+'.pdf'); await sleep(300); }
+    countFiles(done); dlBtn.textContent=old; dlBtn.disabled=false; return;
+  }
+  saveBlob(makeZip(done.map(f=>({name:names.get(f.id)+'.pdf',bytes:f.res.bytes}))),safeName(coutName.value,'compressed')+'.zip'); countFiles(done);
 });
 setMode('combine');
 </script>
