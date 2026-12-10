@@ -59,3 +59,6 @@ On load the header pieces and then each block of content rise 14px and fade in, 
 - `TKSuccess.check(el)`: animated check mark in front of a status line. Used on every finished action (compress, merge, download, copy).
 - `TKSuccess.confetti(el)` (party buttons are party-gold: #9A6700 light, #FFC93C dark): festive burst from the top middle. Fired only by the user: the party button in the top bar and the "Yeay!" button in the community line. Never automatic. Never with reduced motion unless forced by a click.
 - Compress headline: "You saved 456 KB (72%). 1 image, 632 KB → 176 KB." A saving under 10% shows the plain check; no saving shows a calm "already about as small as it gets" note.
+
+## Analytics
+See `docs/ANALYTICS.md`. Privacy line on every tool page: "We also see anonymous visit stats, never your files or text, to improve the tools." Any new feature that sends data must keep that promise.

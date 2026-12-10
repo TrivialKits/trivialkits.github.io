@@ -34,6 +34,7 @@
 
   // Call once per download. Resolves to the new totals, or null if counting is off or fails.
   function report(tool, files, before, after) {
+    if (window.TKTrack && files) TKTrack('task_done', { tool: tool, files: TKTrackBuckets.bucket(files), size: TKTrackBuckets.size(before), saved_pct: before > 0 ? Math.max(0, Math.round((1 - after / before) * 10) * 10) : 0 });
     if (!on || !files) return Promise.resolve(null);
     return fetch(ENDPOINT + '/count', {
       method: 'POST',
@@ -54,6 +55,7 @@
   // Call once per finished action for tools with no files or sizes (a copy, a download, an export).
   // Sends only the tool name. Resolves to the new totals, or null if counting is off or fails.
   function task(tool) {
+    if (window.TKTrack) TKTrack('task_done', { tool: tool });
     if (!on) return Promise.resolve(null);
     return fetch(ENDPOINT + '/count', {
       method: 'POST',
