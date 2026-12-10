@@ -7,7 +7,7 @@
    tool_card_click, theme_toggle, fun_click. Page views, country, device and referrer
    come from PostHog itself. */
 (function () {
-  var KEY = '';                                   // public project key, starts with phc_ (safe to publish)
+  var KEY = 'phc_mByBXggNMogFjpcAn4QLPUUkiqRwShCDLjvdD243oLLo';                                   // public project key, starts with phc_ (safe to publish)
   var HOST = 'https://eu.i.posthog.com', ASSETS = 'https://eu-assets.i.posthog.com';
   var LIVE = /^(www\.)?trivialkits\.github\.io$/.test(location.hostname);
   var dnt = navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.msDoNotTrack === '1';

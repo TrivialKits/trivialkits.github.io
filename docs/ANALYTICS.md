@@ -1,6 +1,6 @@
 # Analytics: what we measure and why
 
-PostHog, EU cloud. Cookieless (nothing stored on the visitor's device), no session replay, off for Do Not Track and on localhost. Code: `assets/analytics.js`. The public project key (`phc_...`) goes in `KEY` at the top of that file. Until it is set, nothing is sent.
+PostHog, EU cloud (project 392580, dashboard "TrivialKits: how the tools are used"). Cookieless (nothing stored on the visitor's device), no session replay, off for Do Not Track and on localhost. Code: `assets/analytics.js`. The public project key (`phc_...`, safe to publish) is set as `KEY` at the top of that file. Empty key means nothing is sent.
 
 Never sent: file names, file contents, typed or pasted text, anything from the page body. Only the page, the tool, fixed button labels, size buckets and rough status messages with numbers removed.
 
