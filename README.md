@@ -34,6 +34,9 @@ The site can show how many files were processed and how much space was saved. A 
 
 Setup is in `counter-worker/README.md`. Until `ENDPOINT` is set in `assets/counter.js`, the site sends nothing and shows no numbers. The numbers stay hidden until 10 files have been processed.
 
+## Analytics
+Anonymous visit stats (PostHog, EU, no cookies, no session replay, off for Do Not Track) help decide how to improve the tools. They never include file names, file contents or typed text. What is measured and why: `docs/ANALYTICS.md`. Code: `assets/analytics.js`.
+
 ## Notes
 
 - Each tool is one self-contained HTML file.

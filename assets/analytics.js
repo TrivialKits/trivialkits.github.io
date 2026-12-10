@@ -3,7 +3,7 @@
    visitor's browser says Do Not Track. Nothing is stored on the device (memory only).
    Never sends file names, file contents, typed text or pasted text. Only: the page,
    which tool, which fixed option label was clicked, and size buckets.
-   Events: task_done, files_added, option_selected, status_shown, start_over,
+   Events: task_done, files_added, option_selected, status_shown, problem_shown, zone_action, start_over,
    tool_card_click, theme_toggle, fun_click. Page views, country, device and referrer
    come from PostHog itself. */
 (function () {
@@ -57,6 +57,31 @@
   function added(n) { if (n > 0) track('files_added', { count: bucket(n) }); }
   document.addEventListener('change', function (e) { if (e.target && e.target.type === 'file') added(e.target.files.length); }, true);
   document.addEventListener('drop', function (e) { if (e.dataTransfer && e.dataTransfer.files) added(e.dataTransfer.files.length); }, true);
+
+  // Known problems and actions on pages whose messages are not marked ok/warn/bad (QR, Time Zone, Text Comparison).
+  // Fixed keys only: no message text, so file names and typed text can never be sent.
+  var PROBLEMS = [
+    [/too different/i, 'text_too_different'], [/Could not read/i, 'file_unreadable'], [/Add some text/i, 'empty_input'],
+    [/did not allow copying/i, 'copy_blocked'], [/Could not make the PNG/i, 'png_failed'], [/Could not copy the image/i, 'copy_failed'],
+    [/No place found/i, 'place_not_found'], [/Type a city|Choose your time zone/i, 'missing_input'], [/too long for a QR/i, 'qr_too_long'],
+    [/does not exist in|happens twice/i, 'clock_change_date'], [/Low contrast/i, 'qr_low_contrast'], [/Light code on a dark/i, 'qr_inverted'],
+    [/transparent background/i, 'qr_transparent'], [/small border/i, 'qr_small_border'], [/without https/i, 'qr_bare_link']
+  ];
+  var ACTIONS = [[/^Added /, 'city_added'], [/^Removed /, 'city_removed'], [/^Moved /, 'city_moved']];
+  var seen = {};
+  function watchKnown() {
+    ['status', 'warn', 'empty', 'hint'].forEach(function (id) {
+      var el = document.getElementById(id); if (!el) return;
+      new MutationObserver(function () {
+        var t = el.textContent.trim(); if (!t) return;
+        for (var i = 0; i < PROBLEMS.length; i++) if (PROBLEMS[i][0].test(t)) {
+          if (!seen[PROBLEMS[i][1]]) { seen[PROBLEMS[i][1]] = 1; track('problem_shown', { key: PROBLEMS[i][1] }); } return;
+        }
+        if (id === 'status') for (var j = 0; j < ACTIONS.length; j++) if (ACTIONS[j][0].test(t)) return track('zone_action', { action: ACTIONS[j][1] });
+      }).observe(el, { childList: true, characterData: true, subtree: true });
+    });
+  }
+  if (document.readyState === 'complete') watchKnown(); else window.addEventListener('load', watchKnown);
 
   // Result of every run: ok, warn or bad (a rough message, with numbers removed, to show which problems people hit)
   window.addEventListener('load', function () {
